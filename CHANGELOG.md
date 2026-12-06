@@ -1,3 +1,7 @@
+### 4.8.13: 2026-12-06
+
+* Fix the iPhone chat missing the partner's messages
+
 ### 4.8.12: 2026-11-19
 
 * Fix stale cleared balance on accounts

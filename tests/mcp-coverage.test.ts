@@ -5,7 +5,8 @@ import path from "path";
 
 // Every /api/v1 endpoint must be reachable as an MCP tool, so an assistant can do whatever the API
 // allows. A new endpoint fails this until it has a tool.
-const NOT_A_TOOL = new Set(["GET account/export"]); // a database file, not something to read in a chat
+// A database file, a never-ending live stream and a typing signal are not things to use in a chat.
+const NOT_A_TOOL = new Set(["GET account/export", "GET events", "POST chat/typing"]);
 
 function routes(dir: string, prefix = ""): string[] {
   const found: string[] = [];

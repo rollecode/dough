@@ -12,6 +12,9 @@ Client B (browser) ──EventSource──> /api/events ──┘
 API routes emit events ────────────────────────────┘
 ```
 
+The iPhone app opens the same stream at `/api/v1/events` with its API key, so a message from the web
+or the other partner's phone shows on every client at once.
+
 ### Event types
 
 - `chat:message` - new chat message from any user or AI

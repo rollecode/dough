@@ -277,6 +277,42 @@ export const SECTIONS: Section[] = [
     ],
   },
   {
+    id: "chat",
+    title: "Chat",
+    intro: "Dougie, the household's shared conversation. Everyone in the household sees every question and answer.",
+    endpoints: [
+      {
+        method: "GET",
+        path: "/chat",
+        scope: "read",
+        summary:
+          "The shared conversation, oldest first. Each message has id, role (user or assistant), content, created_at, sender (who asked, empty for Dougie) and mine (asked by this key's user). me is this key's user id.",
+        params: [{ name: "limit", type: "number", description: "How many of the newest messages, 1 to 200. Default 50." }],
+      },
+      {
+        method: "POST",
+        path: "/chat",
+        scope: "write",
+        summary: "Ask Dougie. The question and the answer are both kept and sent live to everyone in the household. Answers { message }.",
+        body: [{ name: "messages", type: "array", required: true, description: "The conversation as { role, content } turns, the question last." }],
+      },
+      {
+        method: "POST",
+        path: "/chat/typing",
+        scope: "write",
+        summary: "Show or clear \"is typing\" for the others in the household.",
+        body: [{ name: "typing", type: "boolean", required: true, description: "true while writing, false when done." }],
+      },
+      {
+        method: "GET",
+        path: "/events",
+        scope: "read",
+        summary:
+          "A Server-Sent Events stream of what happens in the household: chat:message { id, role, content, sender, userId }, chat:typing { userId, name, typing }, chat:reaction, data:updated and sync:complete. A comment line arrives every 15 seconds to keep the connection open.",
+      },
+    ],
+  },
+  {
     id: "budget",
     title: "Budget",
     intro:

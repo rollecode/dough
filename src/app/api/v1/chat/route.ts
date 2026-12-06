@@ -1,20 +1,20 @@
 import { NextResponse } from "next/server";
 import { apiRoute } from "@/lib/api-v1";
 import { getDb } from "@/lib/db";
+import { eventBus } from "@/lib/event-bus";
 import { respondToChat, type ChatUser } from "@/lib/ai/chat-respond";
 
-// GET /api/v1/chat - the conversation so far, oldest first. ?limit= caps the page; the default is
-// what a phone screen can scroll through without asking for more.
+// GET /api/v1/chat - the household's shared conversation so far, oldest first, as the web shows it.
+// ?limit= caps the page; the default is what a phone screen can scroll through without asking for more.
 export const GET = apiRoute("read", (request, identity) => {
   const limit = Math.min(200, Math.max(1, Number(new URL(request.url).searchParams.get("limit")) || 50));
   const rows = getDb()
     .prepare(
-      "SELECT m.id, m.role, m.content, m.created_at, u.display_name FROM chat_messages m " +
-        "LEFT JOIN users u ON u.id = m.user_id WHERE m.user_id = ? OR m.role = 'assistant' " +
-        "ORDER BY m.id DESC LIMIT ?"
+      "SELECT m.id, m.role, m.content, m.created_at, m.user_id, u.display_name FROM chat_messages m " +
+        "LEFT JOIN users u ON u.id = m.user_id ORDER BY m.id DESC LIMIT ?"
     )
-    .all(identity.userId, limit) as {
-      id: number; role: string; content: string; created_at: string; display_name: string | null;
+    .all(limit) as {
+      id: number; role: string; content: string; created_at: string; user_id: number | null; display_name: string | null;
     }[];
 
   const messages = rows
@@ -24,10 +24,12 @@ export const GET = apiRoute("read", (request, identity) => {
       role: m.role,
       content: m.content,
       created_at: m.created_at,
-      sender: m.display_name ?? "",
+      sender: m.role === "assistant" ? "" : m.display_name ?? "",
+      mine: m.role === "user" && m.user_id === identity.userId,
     }));
 
-  return { messages, count: messages.length };
+  console.debug("[api/v1/chat] Loaded", messages.length, "shared messages for user", identity.userId);
+  return { messages, count: messages.length, me: identity.userId };
 });
 
 // POST /api/v1/chat { messages } - ask Dougie. The whole conversation is sent, the way the web page
@@ -48,8 +50,16 @@ export const POST = apiRoute("write", async (request, identity) => {
 
   const last = body.messages[body.messages.length - 1];
   if (last?.role === "user" && typeof last.content === "string") {
-    db.prepare("INSERT INTO chat_messages (user_id, role, content) VALUES (?, ?, ?)")
+    const saved = db.prepare("INSERT INTO chat_messages (user_id, role, content) VALUES (?, ?, ?)")
       .run(identity.userId, "user", last.content);
+    // The web and the partner's phone show the question the moment it is asked, as they do the answer.
+    eventBus.emit("chat:message", {
+      id: saved.lastInsertRowid,
+      role: "user",
+      content: last.content,
+      sender: user.display_name ?? "",
+      userId: identity.userId,
+    });
   }
 
   const message = await respondToChat(user, body, request);
