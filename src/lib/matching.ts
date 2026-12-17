@@ -153,3 +153,12 @@ export function runAutoMatch(transactions: any[], month: string): { matched: num
   console.info("[matching] Auto-match complete:", matched, "new matches for", month);
   return { matched, details };
 }
+
+// Match a month against every stored transaction in it. Runs wherever transactions arrive, so bills
+// and subscriptions get marked paid without the web dashboard having to be opened.
+export function autoMatchMonth(month: string): { matched: number; details: string[] } {
+  const transactions = getDb()
+    .prepare("SELECT ynab_id AS id, date, amount, payee FROM transactions WHERE date LIKE ? ORDER BY date")
+    .all(`${month}-%`);
+  return runAutoMatch(transactions, month);
+}

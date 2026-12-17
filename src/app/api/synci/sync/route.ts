@@ -4,7 +4,7 @@ import { randomUUID } from "crypto";
 import { getSession } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { getHouseholdSetting, setHouseholdSetting, getBudgetMode, isCronRequest } from "@/lib/household";
-import { getAllPatterns } from "@/lib/matching";
+import { getAllPatterns, autoMatchMonth } from "@/lib/matching";
 import { eventBus } from "@/lib/event-bus";
 import { INTERNAL_TRANSFER_CATEGORY, normTransferPayee, isGenericTransferPayee } from "@/lib/transaction-utils";
 import { categoryByPayeeAmount } from "@/lib/categorize-history";
@@ -576,6 +576,9 @@ export async function POST(request: Request) {
 
     // Payments now filed under a debt's or investment's category move that account too.
     if (mode === "local" && firstUser) syncLinkedLegs(db, firstUser.id);
+
+    // Mark bills and subscriptions paid from the new rows; the iPhone app never opens the web sync.
+    if (totalImported > 0) autoMatchMonth(currentMonth);
 
     // Update last sync time
     setHouseholdSetting("synci_last_sync", new Date().toISOString());

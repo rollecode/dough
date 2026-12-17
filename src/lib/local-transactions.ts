@@ -5,6 +5,7 @@ import { eventBus } from "./event-bus";
 import { localDateIso } from "./date-utils";
 import { INTERNAL_TRANSFER_CATEGORY, normTransferPayee, isGenericTransferPayee } from "./transaction-utils";
 import { syncLinkedLeg } from "./linked-payments";
+import { autoMatchMonth } from "./matching";
 import { peerLeg, releasePeer, freeTransferLeg, pairLegs, forgetPeers } from "./transfer-pairing";
 
 // Local-mode transaction mutations shared by the internal session-authenticated route and the
@@ -219,6 +220,7 @@ export function createLocalTransaction(
     reconcileCounterpartLeg(db, userId, id, account, transferAcct, signed, date);
   }
   syncLinkedLeg(db, userId, id);
+  autoMatchMonth(date.slice(0, 7));
 
   eventBus.emit("data:updated", { source: "transaction-created", userId });
   console.info("[local-transactions] Local transaction created:", id);

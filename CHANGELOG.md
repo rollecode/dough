@@ -1,3 +1,7 @@
+### 4.8.14: 2026-12-17
+
+* Fix bills staying unpaid without the web app
+
 ### 4.8.13: 2026-12-06
 
 * Fix the iPhone chat missing the partner's messages

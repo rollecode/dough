@@ -219,7 +219,7 @@
 
 - Link income sources, bills, and subscriptions to YNAB payees
 - Wildcard patterns for flexible matching
-- Auto-match on every YNAB sync
+- Auto-match whenever transactions arrive: a bank sync, a new transaction or a web sync
 - Date window filtering for bills to prevent previous month matches
 
 ### Internationalization
