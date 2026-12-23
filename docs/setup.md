@@ -27,7 +27,7 @@ Edit `.env.local`:
 
 - `SESSION_SECRET` — random string for JWT signing
 - `DOUGH_ENCRYPTION_KEY` — optional, 32 random bytes (`openssl rand -hex 32`). When set, bank sync, YNAB and AI credentials are encrypted in the database. Run `npx tsx scripts/seal-secrets.ts` once to encrypt the ones already saved. Keep the key: without it those credentials cannot be read and have to be entered again
-- `DOUGH_FORCE_HTTPS` — optional. Set to `1` behind a proxy that also answers plain `http`, to send those visitors to `https`. The proxy has to set `X-Forwarded-Proto`
+- `DOUGH_FORCE_HTTPS` — optional. Set to `1` behind a proxy that also answers plain `http`, to send those visitors to `https`. The proxy has to set `X-Forwarded-Proto`; a call straight to the app without it counts as `http`
 - `YNAB_ACCESS_TOKEN` — optional, can be set via settings UI instead
 - `YNAB_BUDGET_ID` — optional, can be set via settings UI instead
 - `YNAB_CLIENT_ID`, `YNAB_CLIENT_SECRET` — optional. With an OAuth app registered at app.ynab.com (Developer settings, redirect address `https://your-dough/api/ynab/oauth/callback`), Settings offers Sign in with YNAB instead of pasting a personal token, and the token renews itself. `YNAB_REDIRECT_URI` overrides the redirect address when one address serves several instances
