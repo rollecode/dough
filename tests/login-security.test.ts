@@ -4,7 +4,7 @@ import { createUser, createSession, verifySession } from "@/lib/auth";
 import { deleteAccount } from "@/lib/account";
 import { changePassword, endAllAccess } from "@/lib/password";
 import { enableTwoStep, disableTwoStep, twoStepStatus } from "@/lib/two-step";
-import { newTotpSecret, totpCode, matchingStep, stepAt } from "@/lib/totp";
+import { base32, newTotpSecret, totpCode, matchingStep, stepAt } from "@/lib/totp";
 import { safeNextUrl } from "@/lib/safe-next";
 import { registerClient, issueCode, exchangeCode, authenticateAccessToken, getClient } from "@/lib/oauth";
 import { getDb } from "@/lib/db";
@@ -90,7 +90,7 @@ test("signing out everywhere leaves other people signed in", async () => {
 });
 
 test("codes match the RFC 6238 test values", () => {
-  const secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+  const secret = base32(Buffer.from("12345678901234567890"));
   assert.equal(totpCode(secret, stepAt(59_000)), "287082");
   assert.equal(totpCode(secret, stepAt(1111111109_000)), "081804");
   assert.equal(matchingStep(secret, "287082", 59_000 + 30_000), 1, "the previous code still works");
