@@ -1,6 +1,10 @@
-### 4.8.14: 2026-12-17
+### 4.8.16: 2026-12-23
 
 * Fix bills staying unpaid without the web app
+
+### 4.8.15: 2026-12-23
+
+* Fix vulnerable cross-spawn, es-toolkit, hono and semver versions
 
 ### 4.8.13: 2026-12-06
 
