@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { login, COOKIE_NAME } from "@/lib/auth";
+import { login, COOKIE_NAME, SESSION_COOKIE } from "@/lib/auth";
 import { createLimiter, clientIp } from "@/lib/rate-limit";
 
 const MAX_FAILURES = 5;
@@ -12,7 +12,7 @@ const accountFailures = createLimiter(MAX_ACCOUNT_FAILURES, ACCOUNT_WINDOW_MS);
 
 export async function POST(request: Request) {
   try {
-    const { email, password } = await request.json();
+    const { email, password, code } = await request.json();
 
     if (!email || !password) {
       return NextResponse.json({ error: "Email and password required" }, { status: 400 });
@@ -20,28 +20,24 @@ export async function POST(request: Request) {
 
     const account = String(email).toLowerCase();
     const key = `${clientIp(request)}|${account}`;
-    if (failures.isLimited(key) || accountFailures.isLimited(account)) {
+    if (!failures.take(key) || !accountFailures.take(account)) {
       console.warn("[api/auth/login] Throttled login attempt for", email);
       return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
     }
 
-    const result = await login(email, password);
+    const result = await login(email, password, String(code ?? "").trim());
     if (!result) {
-      failures.record(key);
-      accountFailures.record(account);
-      return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
+      return NextResponse.json({ error: code ? "Invalid email, password or code" : "Invalid email or password" }, { status: 401 });
+    }
+    accountFailures.undo(account);
+    if (result === "code-required") {
+      failures.undo(key);
+      return NextResponse.json({ error: "Enter the code from your authenticator app", code_required: true }, { status: 401 });
     }
     failures.reset(key);
 
     const response = NextResponse.json({ user: result.user });
-    response.cookies.set(COOKIE_NAME, result.token, {
-      httpOnly: true,
-      // HTTPS-only in production; local dev serves plain http so the flag would block login there
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 30, // 30 days
-      path: "/",
-    });
+    response.cookies.set(COOKIE_NAME, result.token, SESSION_COOKIE);
 
     return response;
   } catch (error) {

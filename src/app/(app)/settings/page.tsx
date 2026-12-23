@@ -21,6 +21,7 @@ import { F } from "@/components/ui/f";
 import { DEFAULT_CHAT_GUIDELINES, DEFAULT_SUMMARY_INSTRUCTIONS, DEFAULT_DEBT_INSTRUCTIONS } from "@/lib/ai/default-prompts";
 import { ApiKeysCard } from "@/components/settings/api-keys";
 import { McpConnectCard } from "@/components/settings/mcp-connect";
+import { SecurityCard } from "@/components/settings/security";
 import { YourDataCard } from "@/components/settings/your-data";
 import { AiStatusCard } from "@/components/settings/ai-status";
 import { PayeesDialog } from "@/components/shared/payees-dialog";
@@ -1587,6 +1588,7 @@ export default function SettingsPage() {
 
         <ApiKeysCard />
 
+        <SecurityCard />
         <YourDataCard />
       </div>
     </div>

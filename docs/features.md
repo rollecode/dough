@@ -196,6 +196,8 @@
 - YNAB: connect/disconnect, budget selection, sync
 - Synci: API token, bank account to YNAB account mapping
 - AI prompts: editable chat guidelines, summary instructions, debt advice
+- Security: change the password, two-step login with an authenticator app and 8 recovery codes, sign out everywhere. A password change also signs out other browsers and connected apps; API keys stay until removed
+- Your data: the whole household as one SQLite file, after the password. Two-step login is left out of the copy and is set up again on a new instance
 
 ### Synci integration
 

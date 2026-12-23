@@ -15,21 +15,26 @@ export function createLimiter(max: number, windowMs: number) {
   const recent = (key: string) => (hits.get(key) || []).filter((t) => Date.now() - t < windowMs);
 
   return {
-    isLimited(key: string): boolean {
+    // Counts an attempt before it is made, so simultaneous ones cannot all slip through. False when
+    // there are none left.
+    take(key: string): boolean {
       const list = recent(key);
-      hits.set(key, list);
-      return list.length >= max;
-    },
-    record(key: string): void {
-      hits.set(key, [...recent(key), Date.now()]);
-      if (hits.size <= PRUNE_AT) {
-        return;
+      if (list.length >= max) {
+        return false;
       }
-      for (const k of hits.keys()) {
-        if (recent(k).length === 0) {
-          hits.delete(k);
+      hits.set(key, [...list, Date.now()]);
+      if (hits.size > PRUNE_AT) {
+        for (const k of hits.keys()) {
+          if (recent(k).length === 0) {
+            hits.delete(k);
+          }
         }
       }
+      return true;
+    },
+    // Gives back an attempt that turned out right.
+    undo(key: string): void {
+      hits.set(key, recent(key).slice(0, -1));
     },
     reset(key: string): void {
       hits.delete(key);

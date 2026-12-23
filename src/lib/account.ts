@@ -2,19 +2,19 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import Database from "better-sqlite3";
-import bcrypt from "bcryptjs";
-import { getDb, eraseCurrentDatabase, currentHousehold } from "./db";
-import { createLimiter } from "./rate-limit";
+import { getDb, eraseCurrentDatabase } from "./db";
+import { confirmPassword, type PasswordRefusal } from "./password";
 import { SECRET_SETTINGS, openSecret } from "./secrets";
 import { localDateIso } from "./date-utils";
 
 // Whether the copy carries the household's credentials: the bank and AI keys and the members'
-// password hashes. Only someone signed in to the app gets them; an API key or connected app does not.
+// password hashes. Only someone who confirms their password in the app gets them; an API key or
+// connected app does not.
 export type ExportCredentials = "with-credentials" | "without-credentials";
 
 // The household's data as one SQLite file, the same format Dough runs on, so it can be opened
 // anywhere or used to start a self-hosted instance. Left out: this instance's API keys and OAuth
-// tokens, which would only be a way in here. Credentials are decrypted so the copy works without
+// tokens, which would only be a way in here, and the members' two-step login. Credentials are decrypted so the copy works without
 // this instance's encryption key.
 export async function exportHousehold(credentials: ExportCredentials): Promise<Buffer> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dough-export-"));
@@ -23,6 +23,7 @@ export async function exportHousehold(credentials: ExportCredentials): Promise<B
     await getDb().backup(file);
     const copy = new Database(file);
     copy.exec("DELETE FROM api_keys; DELETE FROM oauth_tokens; DELETE FROM oauth_codes; DELETE FROM oauth_clients;");
+    copy.exec("UPDATE users SET totp_secret = NULL, totp_last_step = 0, recovery_codes = NULL");
     const settings = copy.prepare("SELECT key, value FROM household_settings").all() as { key: string; value: string }[];
     const update = copy.prepare("UPDATE household_settings SET value = ? WHERE key = ?");
     for (const row of settings) {
@@ -50,26 +51,16 @@ const PERSONAL = [
   "ai_summaries", "typing_status", "transactions_last_seen", "chat_last_seen",
 ];
 
-export type DeleteOutcome = "wrong-password" | "too-many-attempts" | "left-household" | "erased-household";
-
-const MAX_PASSWORD_FAILURES = 5;
-const PASSWORD_WINDOW_MS = 15 * 60 * 1000;
-const passwordFailures = createLimiter(MAX_PASSWORD_FAILURES, PASSWORD_WINDOW_MS);
+export type DeleteOutcome = PasswordRefusal | "left-household" | "erased-household";
 
 // Deletes a person's account after they confirm their password. When others are left, the shared
 // records they added pass to the household's first remaining member; the last member takes the
 // whole household with them.
 export async function deleteAccount(userId: number, password: string): Promise<DeleteOutcome> {
   const db = getDb();
-  const attempts = `${currentHousehold()?.id ?? ""}|${userId}`;
-  if (passwordFailures.isLimited(attempts)) {
-    console.warn("[account] Throttled account deletion for user", userId);
-    return "too-many-attempts";
-  }
-  const row = db.prepare("SELECT password_hash FROM users WHERE id = ?").get(userId) as { password_hash: string } | undefined;
-  if (!row || !(await bcrypt.compare(password, row.password_hash))) {
-    passwordFailures.record(attempts);
-    return "wrong-password";
+  const refusal = await confirmPassword(userId, password);
+  if (refusal) {
+    return refusal;
   }
 
   const heir = db.prepare("SELECT id FROM users WHERE id != ? ORDER BY id LIMIT 1").get(userId) as { id: number } | undefined;

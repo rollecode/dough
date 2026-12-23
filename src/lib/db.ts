@@ -682,6 +682,14 @@ function initializeDb(db: Database.Database) {
     db.exec("ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 1");
   }
 
+  // Two-step login: the authenticator secret, the last time step used and the recovery code hashes.
+  if (sessionVerCols.length > 0 && !sessionVerCols.some((c) => c.name === "totp_secret")) {
+    console.info("[db] Adding two-step login columns to users");
+    db.exec(`ALTER TABLE users ADD COLUMN totp_secret TEXT;
+      ALTER TABLE users ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE users ADD COLUMN recovery_codes TEXT;`);
+  }
+
   // Add age_of_money column to ynab_month_budget (YNAB's own per-month figure) if missing
   const monthCols = db.prepare("PRAGMA table_info(ynab_month_budget)").all() as { name: string }[];
   if (monthCols.length > 0 && !monthCols.some((c) => c.name === "age_of_money")) {

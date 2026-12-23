@@ -4,13 +4,15 @@ import { createLimiter, clientIp } from "@/lib/rate-limit";
 
 test("a limiter blocks after max hits within the window", () => {
   const limiter = createLimiter(2, 60_000);
-  assert.equal(limiter.isLimited("a"), false);
-  limiter.record("a");
-  limiter.record("a");
-  assert.equal(limiter.isLimited("a"), true);
-  assert.equal(limiter.isLimited("b"), false);
+  assert.equal(limiter.take("a"), true);
+  assert.equal(limiter.take("a"), true);
+  assert.equal(limiter.take("a"), false);
+  assert.equal(limiter.take("b"), true);
+  limiter.undo("a");
+  assert.equal(limiter.take("a"), true);
+  assert.equal(limiter.take("a"), false);
   limiter.reset("a");
-  assert.equal(limiter.isLimited("a"), false);
+  assert.equal(limiter.take("a"), true);
 });
 
 test("clientIp prefers the Cloudflare header", () => {

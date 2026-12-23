@@ -36,6 +36,8 @@ src/
     shared/               # Shared components (add expense dialog)
   lib/
     auth.ts               # JWT session management
+    password.ts           # Password check with attempt limit, password change, sign out everywhere
+    two-step.ts           # Two-step login: authenticator codes (totp.ts) and recovery codes
     db.ts                 # SQLite database + schema init + migrations
     event-bus.ts          # In-memory pub/sub for SSE
     use-events.ts         # Client-side SSE hook
@@ -191,7 +193,7 @@ A hosted service can serve many households from one process. It wraps each reque
 that household's file, opening it and running the schema migrations on first use. The household is
 held in an `AsyncLocalStorage` kept at `globalThis.__doughHousehold`, so a server outside Next's
 bundle and the code inside it share the same one. Everything a household owns lives in its file:
-users, sessions' session versions, API keys, OAuth clients and tokens, settings and credentials.
+users, session versions, two-step login, API keys, OAuth clients and tokens, settings and credentials.
 Live update events carry the household they happened in and reach only that household's streams.
 
 How a request is matched to its household (by host name, for example) is the hosting service's

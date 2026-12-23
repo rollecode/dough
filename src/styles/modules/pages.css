@@ -3377,6 +3377,26 @@
   color: var(--positive);
 }
 
+.settings-security {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* A key or recovery codes to copy by hand. */
+.settings-codes {
+  margin: 0;
+  padding: 0.75rem;
+  overflow-x: auto;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  white-space: pre-wrap;
+  user-select: all;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
 .settings-sync-time {
   font-size: 0.8125rem;
   line-height: 1rem;

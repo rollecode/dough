@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { getDb, currentHousehold } from "./db";
 import bcrypt from "bcryptjs";
 import { randomUUID } from "crypto";
+import { passesSecondStep, twoStepStatus } from "./two-step";
 
 // Fail closed: a missing SESSION_SECRET must never silently fall back to a default that is
 // visible in this public repository - that would let anyone forge a valid session.
@@ -11,6 +12,15 @@ if (!process.env.SESSION_SECRET) {
 }
 const JWT_SECRET = new TextEncoder().encode(process.env.SESSION_SECRET);
 const COOKIE_NAME = "dough-session";
+
+export const SESSION_COOKIE = {
+  httpOnly: true,
+  // HTTPS-only in production; local dev serves plain http so the flag would block login there
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax",
+  maxAge: 60 * 60 * 24 * 30, // 30 days
+  path: "/",
+} as const;
 
 // Hash compared against when the email does not exist, so unknown and known emails take the
 // same time to reject (prevents user enumeration via response timing).
@@ -110,10 +120,12 @@ export async function endSession(token: string): Promise<void> {
   }
 }
 
+// Null for a wrong email, password or code. "code-required" only after the right password.
 export async function login(
   email: string,
-  password: string
-): Promise<{ user: SessionUser; token: string } | null> {
+  password: string,
+  code: string = ""
+): Promise<{ user: SessionUser; token: string } | "code-required" | null> {
   const db = getDb();
   const dbRow = db
     .prepare("SELECT id, email, display_name, locale, password_hash, ynab_access_token, ynab_budget_id, last_ynab_sync FROM users WHERE email = ?")
@@ -129,6 +141,15 @@ export async function login(
   const valid = await bcrypt.compare(password, dbRow.password_hash);
   if (!valid) {
     console.warn("[auth] Login failed: wrong password for", email);
+    return null;
+  }
+
+  if (!code && twoStepStatus(dbRow.id).enabled) {
+    console.info("[auth] Password accepted, code needed for user", dbRow.id);
+    return "code-required";
+  }
+  if (!passesSecondStep(dbRow.id, code)) {
+    console.warn("[auth] Login failed: wrong code for user", dbRow.id);
     return null;
   }
 

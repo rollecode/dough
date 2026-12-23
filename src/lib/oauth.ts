@@ -16,6 +16,7 @@ const CODE_PREFIX = "dough_ac_";
 export const ACCESS_TOKEN_TTL_SECONDS = 3600;
 const REFRESH_TOKEN_TTL_DAYS = 400;
 const CODE_TTL_SECONDS = 120;
+const UNUSED_CLIENT_DAYS = 30;
 
 export const SUPPORTED_SCOPES = ["read", "write"] as const;
 
@@ -44,6 +45,11 @@ function iso(secondsFromNow: number): string {
 // nothing else, and the redirect URI plus PKCE are what tie a code to the app that asked for it.
 export function registerClient(name: string, redirectUris: string[]): OAuthClient {
   const db = getDb();
+  const removed = db.prepare(
+    `DELETE FROM oauth_clients WHERE created_at < datetime('now', ?)
+        AND client_id NOT IN (SELECT client_id FROM oauth_tokens) AND client_id NOT IN (SELECT client_id FROM oauth_codes)`
+  ).run(`-${UNUSED_CLIENT_DAYS} days`).changes;
+  if (removed > 0) console.info("[oauth] Removed", removed, "clients nobody signed in to");
   const clientId = "dough_client_" + randomBytes(16).toString("hex");
   db.prepare("INSERT INTO oauth_clients (client_id, client_name, redirect_uris) VALUES (?, ?, ?)").run(
     clientId,
@@ -287,6 +293,14 @@ export function revokeGrant(userId: number, clientId: string): number {
     .run(userId, clientId);
   console.info("[oauth] Revoked", result.changes, "tokens of", clientId, "for user", userId);
   return result.changes;
+}
+
+// Ends every app's access for one person, including codes not yet exchanged.
+export function revokeAllGrants(userId: number): void {
+  const db = getDb();
+  const revoked = db.prepare("UPDATE oauth_tokens SET revoked_at = datetime('now') WHERE user_id = ? AND revoked_at IS NULL").run(userId).changes;
+  db.prepare("UPDATE oauth_codes SET used_at = datetime('now') WHERE user_id = ? AND used_at IS NULL").run(userId);
+  console.info("[oauth] Revoked", revoked, "tokens of every app for user", userId);
 }
 
 export function revokeToken(token: string): boolean {
