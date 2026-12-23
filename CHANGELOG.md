@@ -1,3 +1,8 @@
+### 4.8.18: 2026-12-23
+
+* Fix strangers locking a known browser out of login
+* Fix moderate alerts in build tools
+
 ### 4.8.17: 2026-12-23
 
 * Add two-step login with recovery codes

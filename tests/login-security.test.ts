@@ -12,11 +12,11 @@ import { createHash } from "crypto";
 
 const PASSWORD = "correct-horse-battery";
 
-async function signIn(body: Record<string, string>, ip = "198.51.100.1") {
+async function signIn(body: Record<string, string>, ip = "198.51.100.1", cookie = "") {
   const { POST } = await import("@/app/api/auth/login/route");
   return POST(new Request("http://localhost/api/auth/login", {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-forwarded-for": ip },
+    headers: { "Content-Type": "application/json", "x-forwarded-for": ip, cookie },
     body: JSON.stringify(body),
   }));
 }
@@ -154,4 +154,33 @@ test("apps nobody ever signed in to are removed, the others stay", () => {
   assert.equal(getClient(unused.client_id), null);
   assert.ok(getClient(used.client_id));
   assert.ok(getClient(fresh.client_id));
+});
+
+test("wrong passwords from strangers do not lock out a browser that has signed in before", async () => {
+  const email = "known@example.com";
+  createUser(email, PASSWORD, "Known");
+  const first = await signIn({ email, password: PASSWORD }, "192.0.2.10");
+  const cookies = first.headers.getSetCookie().map((c) => c.split(";")[0]).filter((c) => c.startsWith("dough-device-")).join("; ");
+  assert.notEqual(cookies, "", "a sign-in remembers the browser");
+
+  for (let i = 0; i < 24; i++) {
+    await signIn({ email, password: "wrong" }, `203.0.113.${i}`);
+  }
+  assert.equal((await signIn({ email, password: PASSWORD }, "192.0.2.11")).status, 429, "a new browser waits");
+  assert.equal((await signIn({ email, password: PASSWORD }, "192.0.2.12", cookies)).status, 200, "the known one gets in");
+
+  const forged = cookies.replace(/.$/, (c) => (c === "0" ? "1" : "0"));
+  assert.equal((await signIn({ email, password: PASSWORD }, "192.0.2.13", forged)).status, 429, "a made-up mark is worth nothing");
+});
+
+test("a known browser has an attempt limit of its own", async () => {
+  const email = "known-limit@example.com";
+  createUser(email, PASSWORD, "Known");
+  const first = await signIn({ email, password: PASSWORD }, "192.0.2.20");
+  const cookies = first.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  const statuses = [];
+  for (let i = 0; i < 7; i++) {
+    statuses.push((await signIn({ email, password: "wrong" }, `198.51.100.${50 + i}`, cookies)).status);
+  }
+  assert.deepEqual(statuses, [401, 401, 401, 401, 401, 429, 429]);
 });

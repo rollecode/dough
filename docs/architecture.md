@@ -37,6 +37,7 @@ src/
   lib/
     auth.ts               # JWT session management
     password.ts           # Password check with attempt limit, password change, sign out everywhere
+    known-device.ts       # Marks browsers that have signed in, so strangers' guesses do not lock them out
     two-step.ts           # Two-step login: authenticator codes (totp.ts) and recovery codes
     db.ts                 # SQLite database + schema init + migrations
     event-bus.ts          # In-memory pub/sub for SSE

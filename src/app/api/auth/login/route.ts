@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { login, COOKIE_NAME, SESSION_COOKIE } from "@/lib/auth";
 import { createLimiter, clientIp } from "@/lib/rate-limit";
+import { knownDevice, newDeviceMark, deviceCookieName, DEVICE_COOKIE } from "@/lib/known-device";
 
 const MAX_FAILURES = 5;
 const WINDOW_MS = 15 * 60 * 1000;
@@ -9,6 +10,8 @@ const failures = createLimiter(MAX_FAILURES, WINDOW_MS);
 const MAX_ACCOUNT_FAILURES = 20;
 const ACCOUNT_WINDOW_MS = 60 * 60 * 1000;
 const accountFailures = createLimiter(MAX_ACCOUNT_FAILURES, ACCOUNT_WINDOW_MS);
+// A browser that has signed in before has a limit of its own, so strangers cannot lock its owner out.
+const deviceFailures = createLimiter(MAX_FAILURES, WINDOW_MS);
 
 export async function POST(request: Request) {
   try {
@@ -19,8 +22,10 @@ export async function POST(request: Request) {
     }
 
     const account = String(email).toLowerCase();
-    const key = `${clientIp(request)}|${account}`;
-    if (!failures.take(key) || !accountFailures.take(account)) {
+    const device = knownDevice(request, account);
+    const key = `${device ?? clientIp(request)}|${account}`;
+    const limiter = device ? deviceFailures : failures;
+    if (!limiter.take(key) || (!device && !accountFailures.take(account))) {
       console.warn("[api/auth/login] Throttled login attempt for", email);
       return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
     }
@@ -29,15 +34,16 @@ export async function POST(request: Request) {
     if (!result) {
       return NextResponse.json({ error: code ? "Invalid email, password or code" : "Invalid email or password" }, { status: 401 });
     }
-    accountFailures.undo(account);
+    if (!device) accountFailures.undo(account);
     if (result === "code-required") {
-      failures.undo(key);
+      limiter.undo(key);
       return NextResponse.json({ error: "Enter the code from your authenticator app", code_required: true }, { status: 401 });
     }
-    failures.reset(key);
+    limiter.reset(key);
 
     const response = NextResponse.json({ user: result.user });
     response.cookies.set(COOKIE_NAME, result.token, SESSION_COOKIE);
+    if (!device) response.cookies.set(deviceCookieName(account), newDeviceMark(account), DEVICE_COOKIE);
 
     return response;
   } catch (error) {
