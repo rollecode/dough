@@ -1,3 +1,7 @@
+### 4.8.15: 2026-12-23
+
+* Fix vulnerable cross-spawn, es-toolkit, hono and semver versions
+
 ### 4.8.13: 2026-12-06
 
 * Fix the iPhone chat missing the partner's messages
