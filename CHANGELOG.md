@@ -1,3 +1,13 @@
+### 4.8.17: 2026-12-23
+
+* Add two-step login with recovery codes
+* Add password change and sign out everywhere
+* Fix simultaneous logins passing the attempt limit
+* Fix login page redirecting to other sites
+* Change data export to ask for the password
+* Add limits to app registration and remove unused apps
+* Add browser protection headers and optional HTTPS redirect
+
 ### 4.8.16: 2026-12-23
 
 * Fix bills staying unpaid without the web app

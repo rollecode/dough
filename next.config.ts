@@ -10,7 +10,17 @@ try {
   /* not a git checkout (e.g. some CI) — version without a hash is fine */
 }
 
+// No form-action: it would stop the consent form from returning to the app that asked.
+const SECURITY_HEADERS = [
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+];
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  headers: async () => [{ source: "/:path*", headers: SECURITY_HEADERS }],
   serverExternalPackages: ["better-sqlite3"],
   // Dev only: next dev refuses /_next requests whose origin is not localhost, so reviewing the app
   // from another machine on the LAN loads a shell with no assets and no HMR. Hosts come from the

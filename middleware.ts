@@ -43,6 +43,12 @@ function serveDocs(request: NextRequest, host: string) {
 }
 
 export async function middleware(request: NextRequest) {
+  // For an instance behind a proxy that also answers plain http: a password must not travel on it.
+  if (process.env.DOUGH_FORCE_HTTPS === "1" && request.headers.get("x-forwarded-proto") === "http") {
+    const { pathname, search } = request.nextUrl;
+    return NextResponse.redirect(`https://${request.headers.get("host")}${pathname}${search}`, 308);
+  }
+
   // The docs host is public: it never reads the database and must not be sent to /login.
   const host = request.headers.get("host") || "";
   if (isDocsHost(host)) {
