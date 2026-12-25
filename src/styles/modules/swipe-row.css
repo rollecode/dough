@@ -37,9 +37,13 @@
 .swipe-row-fg {
   position: relative;
   z-index: 1;
-  background: var(--card);
   transition: transform 0.22s ease;
   touch-action: pan-y;
+}
+
+/* Covers the edit button while it slides */
+.swipe-row.is-active .swipe-row-fg {
+  background: linear-gradient(var(--card), var(--card)), var(--background);
 }
 
 .swipe-row-fg.is-swiping {

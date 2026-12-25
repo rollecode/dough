@@ -24,7 +24,7 @@
 :root.dark .switch-thumb { width: 1.25rem !important; height: 1.25rem !important; background: var(--foreground) !important; }
 :root.dark .switch[data-checked] .switch-thumb { transform: translateX(1.125rem) !important; background: var(--on-status) !important; }
 :root.dark .badge { height: 1.75rem; padding: 0 0.75rem; border: 0; font-size: 1rem; background: var(--field); color: var(--foreground); }
-:root.dark .badge[data-variant="destructive"] { background: color-mix(in oklab, var(--negative) 18%, var(--card)); color: var(--negative); }
+:root.dark .badge[data-variant="destructive"] { background: color-mix(in oklab, var(--negative) 18%, var(--background)); color: var(--negative); }
 :root.dark .account-badge { padding: 0.125rem 0.625rem; background: var(--field); color: var(--foreground); }
 :root.dark .tabs[data-orientation="horizontal"] .tabs-list { height: var(--control-h); border-radius: var(--r-control); background: var(--field); padding: 0.25rem; }
 :root.dark .tabs-trigger { border-radius: calc(var(--r-control) - 0.25rem); padding-inline: 1rem; font-size: 1.0625rem; border: 0; height: 100%; }

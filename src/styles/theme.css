@@ -47,15 +47,16 @@
 /* Dark mode: near-black purple ground, solid cards, a quiet purple */
 .dark {
   --background: #0d0816;
-  --wash: linear-gradient(180deg in oklab, #060409, #211042);
+  --wash: linear-gradient(180deg in oklab, #060409, #1a1128);
   --topbar: #060409;
   --foreground: #ffffff;
-  --card: #231938;
+  /* See-through, so cards take on the background. Never use it to cover something */
+  --card: rgb(190 170 240 / 0.06);
   --card-raised: #45365f;
   --card-foreground: var(--foreground);
   --popover: #33264a;
   --popover-foreground: var(--foreground);
-  --field: #302548;
+  --field: #2a2040;
   --primary: #4a3d69;
   --primary-foreground: #ffffff;
   /* Purple for lines, icons and links: --primary is too dark to read as text */
@@ -67,7 +68,7 @@
   --accent: var(--field);
   --accent-foreground: var(--foreground);
   --border: #33274a;
-  --row-line: 1px solid #33284d;
+  --row-line: 1px solid rgb(190 170 240 / 0.1);
   --input: var(--field);
   --ring: var(--line);
   --positive: #5fe0a0;
