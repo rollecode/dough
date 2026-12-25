@@ -71,7 +71,9 @@ export function SavingsStreak({ dailyBudget, todaySpent, discretionaryTarget, sp
                   <span className="streak-bar-fill" style={{ height: `${Math.min(100, (ratio(d) / scale) * 100)}%` }} />
                   <span className="savings-streak-tooltip">
                     <span>{d.day}.{d.month}.</span>
-                    <span>{none ? (locale === "fi" ? "ei dataa" : "no data") : `${fmt(isToday ? todaySpent : d.spent)}/${fmt(d.budget)} €`}</span>
+                    <span className={none ? "text-muted" : over ? "text-negative" : "text-positive"}>
+                      {none ? (locale === "fi" ? "ei dataa" : "no data") : `${fmt(isToday ? todaySpent : d.spent)}/${fmt(d.budget)} €`}
+                    </span>
                   </span>
                 </span>
               );

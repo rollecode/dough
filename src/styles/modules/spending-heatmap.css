@@ -136,8 +136,7 @@
   transform: translateX(-50%) translateY(-100%);
   margin-top: -4px;
   z-index: 50;
-  background: var(--popover);
-  border: 1px solid var(--border);
+  background: var(--tooltip);
   border-radius: 0.375rem;
   padding: 0.375rem 0.5rem;
   white-space: nowrap;

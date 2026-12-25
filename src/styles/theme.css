@@ -7,6 +7,7 @@
   --card: #ffffff;
   --card-foreground: #09090b;
   --popover: #ffffff;
+  --tooltip: #000;
   --popover-foreground: #09090b;
   --primary: #7b2dcd;
   --primary-foreground: #ffffff;
@@ -55,6 +56,7 @@
   --card-raised: #45365f;
   --card-foreground: var(--foreground);
   --popover: #33264a;
+  --tooltip: #000;
   --popover-foreground: var(--foreground);
   --field: #2a2040;
   --primary: #4a3d69;

@@ -58,7 +58,7 @@ export function AgeOfMoneyChart() {
             <Tooltip
               trigger={tooltipTrigger}
               cursor={{ stroke: "rgba(255,255,255,0.1)" }}
-              contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: "0.5rem", fontSize: "1rem" }}
+              contentStyle={{ background: "var(--tooltip)", border: 0, borderRadius: "0.5rem", fontSize: "1rem" }}
               labelStyle={{ color: "var(--muted-foreground)" }}
               formatter={(v) => [`${v} ${locale === "fi" ? "pv" : "days"}`, locale === "fi" ? "Rahan ikä" : "Age of money"]}
             />
