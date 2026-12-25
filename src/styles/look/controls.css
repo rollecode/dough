@@ -85,6 +85,12 @@
 /* The switch stands beside the figures, so it adds no line of its own to the row */
 :root.dark .list-item-end:has(.switch) { display: grid; grid-template-columns: auto auto; gap: 0 1rem; justify-items: end; align-items: start; }
 :root.dark .list-item-end:has(.switch) > span { grid-column: 2; grid-row: 1 / span 2; }
+/* A field inside a sentence: the sentence's text size, as wide as its digits */
+:root.dark .input.payoff-extra-input { width: 4rem; field-sizing: content; height: 2.25rem; padding: 0 0.625rem; font-size: 1rem; font-weight: 500; text-align: center; appearance: textfield; }
+:root.dark .input.payoff-extra-input::-webkit-inner-spin-button { appearance: none; }
+@supports (field-sizing: content) {
+  :root.dark .input.payoff-extra-input { width: auto; min-width: 0; flex: none; }
+}
 :root.dark .debt-breakdown-tile { background: var(--field); border-radius: var(--r-field); }
 :root.dark .ai-summary-card { overflow: visible; }
 :root.dark :is(.ai-summary-icon, .ai-summary-refresh) svg { width: 1.125rem; height: 1.125rem; }
