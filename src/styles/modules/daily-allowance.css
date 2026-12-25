@@ -18,6 +18,16 @@
   .daily-allowance-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+
+  /* The hero shares its row with the two tall cards, so the notice goes under all three */
+  .daily-allowance-grid > .budget-notice {
+    grid-row: 2;
+  }
+}
+
+/* Without the month card the streak takes its place too, so no row has a hole */
+.daily-allowance-grid > :is(.daily-allowance-hero, .budget-notice) + .savings-streak-card {
+  grid-column: span 2;
 }
 
 /* Hero card */
