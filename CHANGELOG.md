@@ -1,3 +1,13 @@
+### 5.1.0: 2026-12-25
+
+* Colour subscription switches and Paid badges by brand
+* Remove the empty space under income and bill rows
+* Make all headings at least semibold
+* Fit the time horizon field to its digits
+* Colour the numbers in the savings streak tooltip
+* Make tooltips black
+* Tone down inputs, buttons and filter chips
+
 ### 5.0.4: 2026-12-25
 
 * Mute the purple at the bottom of the background
