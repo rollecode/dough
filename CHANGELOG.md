@@ -1,3 +1,12 @@
+### 5.0.2: 2026-12-25
+
+* Show the weekday and full date in dashboard chart tooltips
+* Fix the tight hover background on recent transactions
+* Keep the month switcher's arrows in place
+* Blend the budget top bar into the background
+* Fix the month row hiding while scrolling on phones
+* Colour subscription cards by their brand
+
 ### 5.0.1: 2026-12-25
 
 * Fix the dashboard jumping while it loads
