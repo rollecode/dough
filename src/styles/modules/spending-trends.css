@@ -8,7 +8,7 @@
 }
 
 .spending-trends-title {
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 500;
   text-transform: none;
   letter-spacing: 0;
@@ -29,7 +29,7 @@
 }
 
 .spending-trends-summary {
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: var(--muted-foreground);
   white-space: nowrap;
 }
@@ -50,7 +50,7 @@
 }
 
 .trend-row-name {
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: var(--foreground);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -60,7 +60,7 @@
 }
 
 a.trend-row-name:hover {
-  color: var(--primary);
+  color: var(--line);
 }
 
 .trend-row-track {
@@ -86,7 +86,7 @@ a.trend-row-name:hover {
 }
 
 .trend-row-pct {
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 600;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -94,12 +94,12 @@ a.trend-row-name:hover {
 
 .spending-trends-foot {
   margin-top: 0.875rem;
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: var(--muted-foreground);
 }
 
 .spending-trends-empty {
-  font-size: 0.85rem;
+  font-size: 1rem;
   color: var(--muted-foreground);
   flex: 1;
   display: flex;

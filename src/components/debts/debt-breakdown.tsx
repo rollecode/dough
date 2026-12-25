@@ -13,7 +13,7 @@ export interface DebtSlice {
   effectiveOriginal: number;
 }
 
-const DEBT_COLORS = ["#f87171", "#fb923c", "#fbbf24", "#c084fc", "#f472b6", "#60a5fa", "#34d399", "#a3a3a3"];
+const DEBT_COLORS = ["var(--cat-1)", "var(--cat-2)", "var(--cat-3)", "var(--cat-4)", "var(--cat-5)", "var(--cat-6)"];
 
 // All debts on one bar: green is what has been paid off, each colour what one debt still owes. The
 // debt-free date comes from the payoff plan at today's payments; months is 0 when it never ends.

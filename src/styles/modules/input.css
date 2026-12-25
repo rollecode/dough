@@ -40,15 +40,15 @@
   height: 1.5rem;
   border: 0;
   background-color: transparent;
-  font-size: 0.875rem;
+  font-size: 1.0625rem;
   font-weight: 500;
   color: var(--foreground);
 }
 
 @media (min-width: 768px) {
   .input {
-    font-size: 0.875rem;
-    line-height: 1.25rem;
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
   }
 }
 

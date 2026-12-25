@@ -4,7 +4,6 @@
 .l-app-shell {
   min-height: 100vh;
   background-color: var(--background);
-  background-image: var(--app-gradient, none);
   background-attachment: fixed;
   background-repeat: no-repeat;
 }
@@ -135,8 +134,6 @@
   flex-direction: column;
   border-right: 1px solid var(--chrome-border);
   background-color: var(--sidebar);
-  backdrop-filter: var(--glass-blur, none);
-  -webkit-backdrop-filter: var(--glass-blur, none);
   transition: transform 150ms ease, width 150ms ease;
   width: 240px;
   transform: translateX(-100%);
@@ -227,7 +224,7 @@
 }
 
 .l-sidebar-logo-text {
-  font-family: var(--font-syne), var(--font-google-sans), sans-serif;
+  font-family: var(--font-syne), var(--font-instrument), sans-serif;
   font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: 0;
@@ -256,8 +253,8 @@
   gap: 0.75rem;
   border-radius: 0.5rem;
   padding: 0.625rem 0.75rem;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
   font-weight: 500;
   color: var(--muted-foreground);
   background: transparent;
@@ -279,7 +276,7 @@
 
 .l-sidebar-link.is-active {
   background-color: color-mix(in srgb, var(--primary) 10%, transparent);
-  color: var(--primary);
+  color: var(--line);
 }
 
 .l-sidebar-badge {
@@ -289,7 +286,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 600;
   border-radius: 9999px;
   background-color: var(--primary);
@@ -376,7 +373,7 @@
   max-width: 80rem;
   margin-inline: auto;
   padding: 1.5rem 0.75rem 2rem;
-  font-size: 13px;
+  font-size: 1rem;
   font-weight: 500;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
@@ -459,8 +456,8 @@
 }
 
 .page-subtitle {
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
+  font-size: 1rem;
+  line-height: 1.5rem;
   color: var(--muted-foreground);
   margin-top: 0.125rem;
 }

@@ -27,8 +27,8 @@
   gap: 1rem;
   background-color: var(--background);
   background-clip: padding-box;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
   transition: transform 200ms ease-in-out, opacity 200ms ease-in-out;
 }
@@ -128,7 +128,7 @@
 }
 
 .sheet-description {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
   color: var(--muted-foreground);
 }

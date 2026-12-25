@@ -1,12 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Google_Sans, Syne } from "next/font/google";
+import { Instrument_Sans, Mona_Sans, Syne } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "@/styles/index.css";
 
-const googleSans = Google_Sans({
-  variable: "--font-google-sans",
+const instrumentSans = Instrument_Sans({
+  variable: "--font-instrument",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+// Page headings and figures, set wide to match the logo.
+const monaSans = Mona_Sans({
+  variable: "--font-mona",
+  subsets: ["latin"],
+  axes: ["wdth"],
   display: "swap",
 });
 
@@ -54,7 +61,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#060912",
+  themeColor: "#0f0a18",
   viewportFit: "cover",
   width: "device-width",
   initialScale: 1,
@@ -68,8 +75,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className={`${googleSans.variable} ${syne.variable}`}>
+    <html lang="en" className={`dark ${instrumentSans.variable} ${monaSans.variable} ${syne.variable}`}>
+      <body>
         <TooltipProvider>{children}</TooltipProvider>
       </body>
     </html>

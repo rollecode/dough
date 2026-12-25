@@ -19,21 +19,9 @@ import {
 function ratioToColor(r: number): string {
   // r = actual/target. Under 1.0 = good, over = bad
   // 0-0.95 green, 0.95-1.0 green→yellow, 1.0-1.03 yellow→red, 1.03+ red
-  const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
-  const lerp = (a: number, b: number, t: number) => Math.round(a + (b - a) * t);
-  const green = [74, 222, 128];
-  const yellow = [250, 204, 21];
-  const red = [248, 113, 113];
-  if (r <= 0.95) return `rgb(${green.join(",")})`;
-  if (r <= 1.0) {
-    const t = clamp((r - 0.95) / 0.05, 0, 1);
-    return `rgb(${lerp(green[0], yellow[0], t)},${lerp(green[1], yellow[1], t)},${lerp(green[2], yellow[2], t)})`;
-  }
-  if (r <= 1.03) {
-    const t = clamp((r - 1.0) / 0.03, 0, 1);
-    return `rgb(${lerp(yellow[0], red[0], t)},${lerp(yellow[1], red[1], t)},${lerp(yellow[2], red[2], t)})`;
-  }
-  return `rgb(${red.join(",")})`;
+  if (r <= 0.95) return "var(--positive)";
+  if (r <= 1.03) return `color-mix(in oklab, var(--negative) ${Math.round(((r - 0.95) / 0.08) * 100)}%, var(--positive))`;
+  return "var(--negative)";
 }
 
 export function SpendingFlow() {
@@ -61,7 +49,7 @@ export function SpendingFlow() {
   const todayTarget = Math.round(flow[daysPassed - 1]?.target ?? 0);
   const todayDiff = todayTarget - lastActual;
   const todayRatio = todayTarget > 0 ? lastActual / todayTarget : 0;
-  const ballColor = hasTarget ? ratioToColor(todayRatio) : "#9f6ce9";
+  const ballColor = hasTarget ? ratioToColor(todayRatio) : "var(--line)";
 
   const gradientStops = data.filter((d) => d.actual !== undefined).map((d, i, arr) => {
     const pos = arr.length > 1 ? i / (arr.length - 1) : 0.5;
@@ -76,7 +64,7 @@ export function SpendingFlow() {
     : `${fmt(lastActual)} € ${locale === "fi" ? "käytetty" : "spent"}`;
 
   /* eslint-disable @typescript-eslint/no-explicit-any */
-  const isEndOfMonth = daysInMonth - daysPassed < 4;
+  const isEndOfMonth = daysInMonth - daysPassed < 11;
 
   const renderDotLabel = (props: any) => {
     const { viewBox } = props;
@@ -84,7 +72,7 @@ export function SpendingFlow() {
     const { x, y } = viewBox;
 
     const bw = bubbleWidth(bubbleLabel);
-    const bh = 20;
+    const bh = 28;
     const flipLeft = isEndOfMonth && typeof window !== "undefined" && window.innerWidth < 768;
     const bx = flipLeft ? x - bw + 4 : x + 8;
     const by = y - bh - 5;
@@ -102,7 +90,7 @@ export function SpendingFlow() {
           y={by + bh / 2 + 1}
           textAnchor="middle"
           dominantBaseline="middle"
-          fill="#0a0a10"
+          fill="var(--on-status)"
           fontSize={BUBBLE_FONT_SIZE}
           fontWeight={600}
           style={{ fontVariantNumeric: "tabular-nums" }}
@@ -119,7 +107,7 @@ export function SpendingFlow() {
     <div className={`spending-flow ${daysPassed <= 1 ? "is-first-day" : ""}`}>
       <div className="spending-flow-chart" {...tt.handlers} style={{ touchAction: "pan-y" }}>
         <ResponsiveContainer width="100%" height={160}>
-          <AreaChart data={data} margin={{ top: 36, right: 4, left: 0, bottom: 0 }}>
+          <AreaChart data={data} margin={{ top: 44, right: 4, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="flowLineGrad" x1="0" y1="0" x2="1" y2="0">
                 {gradientStops.map((s, i) => (
@@ -150,34 +138,34 @@ export function SpendingFlow() {
                     <p className="chart-tooltip-label">{label}</p>
                     {targetVal > 0 && <p className="chart-tooltip-value" style={{ color: diffColor }}>{diffLabel}</p>}
                     {actual && <p className="chart-tooltip-value" style={{ color: "var(--foreground)" }}>{locale === "fi" ? "Kulut tähän mennessä" : "Spent so far"}: {fmt(spentVal)} €</p>}
-                    {targetEntry && <p className="chart-tooltip-value" style={{ color: "#4ade80" }}>{locale === "fi" ? "Vakaa kulutus olisi" : "Stable spending would be"}: {fmt(targetVal)} €</p>}
+                    {targetEntry && <p className="chart-tooltip-value" style={{ color: "var(--positive)" }}>{locale === "fi" ? "Vakaa kulutus olisi" : "Stable spending would be"}: {fmt(targetVal)} €</p>}
                   </div>
                 );
               }}
             />
             {hasTarget && (
-              <Area
+              <Area isAnimationActive={false}
                 type="monotone"
                 dataKey="target"
-                stroke="#4ade80"
-                strokeWidth={1.5}
+                stroke="var(--positive)"
+                strokeWidth={2}
                 strokeDasharray="6 4"
                 fill="none"
                 dot={false}
                 strokeOpacity={0.25}
               />
             )}
-            <Area
+            <Area isAnimationActive={false}
               type="monotone"
               dataKey="projected"
-              stroke="#71717a"
-              strokeWidth={2}
+              stroke="var(--muted-foreground)"
+              strokeWidth={3}
               strokeDasharray="4 4"
               fill="none"
               dot={false}
               strokeOpacity={0.3}
             />
-            <Area
+            <Area isAnimationActive={false}
               type="monotone"
               dataKey="actual"
               stroke="url(#flowLineGrad)"
@@ -190,7 +178,7 @@ export function SpendingFlow() {
                 x={data[daysPassed - 1]?.label}
                 y={lastActual}
                 r={5}
-                fill="#0a0a10"
+                fill="var(--on-status)"
                 stroke={ballColor}
                 strokeWidth={4}
                 label={renderDotLabel}

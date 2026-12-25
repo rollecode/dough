@@ -4,9 +4,9 @@
 // text spills out of the pill. Finnish hid it, because "456 € alle" is one character shorter.
 //
 // These are measured advance widths for the label font at 12px, weight 600.
-export const BUBBLE_FONT_SIZE = 12;
-export const BUBBLE_HEIGHT = 20;
-export const BUBBLE_PADDING = 6;
+export const BUBBLE_FONT_SIZE = 16;
+export const BUBBLE_HEIGHT = 28;
+export const BUBBLE_PADDING = 9;
 
 const CHAR_W: Record<string, number> = {
   " ": 3.2,
@@ -30,5 +30,5 @@ function textWidth(label: string): number {
 
 /** Pill width that fits `label` with even padding on both sides. */
 export function bubbleWidth(label: string): number {
-  return Math.ceil(textWidth(label)) + BUBBLE_PADDING * 2;
+  return Math.ceil(textWidth(label) * 1.4) + BUBBLE_PADDING * 2;
 }

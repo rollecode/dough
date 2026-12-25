@@ -46,7 +46,7 @@
   align-items: center;
   justify-content: center;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 1.0625rem;
   color: #fff;
   flex-shrink: 0;
   letter-spacing: -0.02em;
@@ -76,7 +76,7 @@
 }
 
 .subscription-card-name {
-  font-size: 0.875rem;
+  font-size: 1.0625rem;
   font-weight: 600;
   color: var(--foreground);
   white-space: nowrap;
@@ -99,7 +99,7 @@
 }
 
 .subscription-card-meta {
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: var(--muted-foreground);
 }
 
@@ -109,7 +109,7 @@
 }
 
 .subscription-card-amount {
-  font-size: 0.875rem;
+  font-size: 1.0625rem;
   font-weight: 600;
   color: var(--foreground);
   font-variant-numeric: tabular-nums;

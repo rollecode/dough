@@ -76,15 +76,15 @@ function DebtSparkline({ data, uid, height = 56, detailed = false, tooltip = tru
         <AreaChart data={data} margin={{ top: 4, right: detailed ? 4 : 0, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id={`debt-${uid}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#f87171" stopOpacity={0.28} />
-              <stop offset="100%" stopColor="#f87171" stopOpacity={0} />
+              <stop offset="0%" stopColor="var(--negative)" stopOpacity={0.28} />
+              <stop offset="100%" stopColor="var(--negative)" stopOpacity={0} />
             </linearGradient>
           </defs>
           {detailed && (
             <>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
-              <XAxis dataKey="month" tick={{ fill: "#71717a", fontSize: 13 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
-              <YAxis tick={{ fill: "#71717a", fontSize: 13 }} tickLine={false} axisLine={false} tickFormatter={(v) => mask(v >= 1000 ? `${(v / 1000).toFixed(1)}k €` : `${Math.round(v)} €`)} width={61} />
+              <XAxis dataKey="month" interval="equidistantPreserveStart" minTickGap={16} tickMargin={8} tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} />
+              <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} tickFormatter={(v) => mask(v >= 1000 ? `${(v / 1000).toFixed(1)}k €` : `${Math.round(v)} €`)} width={61} />
             </>
           )}
           {tooltip && (
@@ -100,7 +100,7 @@ function DebtSparkline({ data, uid, height = 56, detailed = false, tooltip = tru
               }
             />
           )}
-          <Area type="monotone" dataKey="balance" stroke="#f87171" strokeWidth={1.5} fill={`url(#debt-${uid})`} dot={false} />
+          <Area isAnimationActive={false} type="monotone" dataKey="balance" stroke="var(--negative)" strokeWidth={2} fill={`url(#debt-${uid})`} dot={false} />
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -649,13 +649,13 @@ export default function DebtsPage() {
                         <AreaChart data={data.timeline} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                           <defs>
                             <linearGradient id={`${key}Grad`} x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#f87171" stopOpacity={0.3} />
-                              <stop offset="100%" stopColor="#f87171" stopOpacity={0} />
+                              <stop offset="0%" stopColor="var(--negative)" stopOpacity={0.3} />
+                              <stop offset="100%" stopColor="var(--negative)" stopOpacity={0} />
                             </linearGradient>
                           </defs>
                           <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
-                          <XAxis dataKey="month" tick={{ fill: "#71717a", fontSize: 13 }} tickLine={false} axisLine={false} interval="preserveStartEnd" />
-                          <YAxis tick={{ fill: "#71717a", fontSize: 13 }} tickLine={false} axisLine={false} tickFormatter={(v) => mask(v >= 1000 ? `${(v/1000).toFixed(0)}k €` : `${Math.round(v)} €`)} width={54} />
+                          <XAxis dataKey="month" interval="equidistantPreserveStart" minTickGap={16} tickMargin={8} tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} />
+                          <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} tickFormatter={(v) => mask(v >= 1000 ? `${String(+(v / 1000).toFixed(1)).replace(".", ",")}k €` : `${Math.round(v)} €`)} width={54} />
                           <Tooltip
                             trigger={tooltipTrigger}
                             content={({ active, payload, label }) =>
@@ -667,7 +667,7 @@ export default function DebtsPage() {
                               ) : null
                             }
                           />
-                          <Area type="monotone" dataKey="total" stroke="#f87171" strokeWidth={2} fill={`url(#${key}Grad)`} />
+                          <Area isAnimationActive={false} type="monotone" dataKey="total" stroke="var(--negative)" strokeWidth={3} fill={`url(#${key}Grad)`} />
                         </AreaChart>
                       </ResponsiveContainer>
                     </ChartContainer>

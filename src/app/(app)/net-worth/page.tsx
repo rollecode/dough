@@ -35,8 +35,8 @@ interface Snapshot {
 }
 
 function nwColor(value: number): string {
-  if (value >= 0) return "rgb(74, 222, 128)";
-  return "rgb(248, 113, 113)";
+  if (value >= 0) return "var(--positive)";
+  return "var(--negative)";
 }
 
 export default function NetWorthPage() {
@@ -213,14 +213,14 @@ export default function NetWorthPage() {
               const { viewBox } = props;
               if (!viewBox) return null;
               const { x, y } = viewBox;
-              const bh = 20;
-              const bx = x + 8;
+              const bh = 28;
+              const bx = Math.min(x + 8, (typeof window === "undefined" ? 9999 : Math.min(window.innerWidth, 1200)) - bubbleW - 32);
               const by = y - bh - 5;
               return (
                 <g>
                   <path d={`M${bx + 2},${by + bh - 2} L${bx + 9},${by + bh - 2} L${bx + 2},${by + bh + 5} Z`} fill={dotColor} />
                   <rect x={bx} y={by} width={bubbleW} height={bh} rx={5} fill={dotColor} />
-                  <text x={bx + bubbleW / 2} y={by + bh / 2 + 1} textAnchor="middle" dominantBaseline="middle" fill="#0a0a10" fontSize={12} fontWeight={600} style={{ fontVariantNumeric: "tabular-nums" }}>
+                  <text x={bx + bubbleW / 2} y={by + bh / 2 + 1} textAnchor="middle" dominantBaseline="middle" fill="var(--on-status)" fontSize={16} fontWeight={600} style={{ fontVariantNumeric: "tabular-nums" }}>
                     {bubbleText}
                   </text>
                 </g>
@@ -231,7 +231,7 @@ export default function NetWorthPage() {
               <div className="spending-flow">
                 <div className="spending-flow-chart">
                   <ResponsiveContainer width="100%" height={160}>
-                    <AreaChart data={chartData} margin={{ top: 36, right: 16, left: 0, bottom: 0 }}>
+                    <AreaChart data={chartData} margin={{ top: 44, right: 16, left: 0, bottom: 0 }}>
                       <XAxis dataKey="date" hide />
                       <YAxis hide domain={[(dataMin: number) => Math.min(dataMin, 0) - 200, (dataMax: number) => Math.max(dataMax, 0) + 200]} />
                       <ReferenceLine y={0} stroke="rgba(255,255,255,0.15)" strokeDasharray="3 3" />
@@ -255,15 +255,15 @@ export default function NetWorthPage() {
                           );
                         }}
                       />
-                      <Area type="monotone" dataKey="forecast" stroke={dotColor} strokeWidth={2} strokeDasharray="6 4" fill="none" dot={false} strokeOpacity={0.4} />
-                      <Area type="monotone" dataKey="netWorth" stroke="none" fill="none" dot={false} activeDot={false} />
+                      <Area isAnimationActive={false} type="monotone" dataKey="forecast" stroke={dotColor} strokeWidth={3} strokeDasharray="6 4" fill="none" dot={false} strokeOpacity={0.4} />
+                      <Area isAnimationActive={false} type="monotone" dataKey="netWorth" stroke="none" fill="none" dot={false} activeDot={false} />
                       <SignedLine points={signedPoints} positive={nwColor(1)} negative={nwColor(-1)} width={5} />
                       {lastActualPoint && (
                         <ReferenceDot
                           x={lastActualPoint.date}
                           y={lastNw}
                           r={5}
-                          fill="#0a0a10"
+                          fill="var(--on-status)"
                           stroke={dotColor}
                           strokeWidth={4}
                           label={renderDotLabel}
@@ -361,17 +361,17 @@ export default function NetWorthPage() {
                   <AreaChart data={rangeData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                     <defs>
                       <linearGradient id="nwGrowthGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#4ade80" stopOpacity={0.3} />
-                        <stop offset="100%" stopColor="#4ade80" stopOpacity={0} />
+                        <stop offset="0%" stopColor="var(--positive)" stopOpacity={0.3} />
+                        <stop offset="100%" stopColor="var(--positive)" stopOpacity={0} />
                       </linearGradient>
                       <linearGradient id="nwBaselineGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#9f6ce9" stopOpacity={0.2} />
-                        <stop offset="100%" stopColor="#9f6ce9" stopOpacity={0} />
+                        <stop offset="0%" stopColor="var(--line)" stopOpacity={0.2} />
+                        <stop offset="100%" stopColor="var(--line)" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
-                    <XAxis dataKey="year" tick={{ fill: "#71717a", fontSize: 13 }} tickLine={false} axisLine={false} />
-                    <YAxis tick={{ fill: "#71717a", fontSize: 13 }} tickLine={false} axisLine={false} tickFormatter={(v) => mask(v >= 1000000 ? `${(v / 1000000).toFixed(1)}M €` : v >= 1000 || v <= -1000 ? `${(v / 1000).toFixed(0)}k €` : `${Math.round(v)} €`)} width={60} domain={["dataMin", "dataMax"]} />
+                    <XAxis dataKey="year" interval="equidistantPreserveStart" minTickGap={16} tickMargin={8} tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} />
+                    <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} tickFormatter={(v) => mask(v >= 1000000 ? `${(v / 1000000).toFixed(1)}M €` : v >= 1000 || v <= -1000 ? `${String(+(v / 1000).toFixed(1)).replace(".", ",")}k €` : `${Math.round(v)} €`)} width={72} domain={["dataMin", "dataMax"]} />
                     <ReferenceLine y={0} stroke="rgba(255,255,255,0.15)" strokeDasharray="3 3" />
                     <Tooltip
                       trigger={tooltipTrigger}
@@ -379,14 +379,14 @@ export default function NetWorthPage() {
                         active && payload?.length ? (
                           <div className="chart-tooltip">
                             <p className="chart-tooltip-label">{label}</p>
-                            <p className="chart-tooltip-value" style={{ color: "#4ade80" }}>{locale === "fi" ? "Varallisuus" : "Net worth"}: {fmt(Number(payload[0].value))} €</p>
-                            <p className="chart-tooltip-value" style={{ color: "#9f6ce9" }}>{locale === "fi" ? "Ilman tuottoa" : "Without returns"}: {fmt(Number(payload[1].value))} €</p>
+                            <p className="chart-tooltip-value" style={{ color: "var(--positive)" }}>{locale === "fi" ? "Varallisuus" : "Net worth"}: {fmt(Number(payload[0].value))} €</p>
+                            <p className="chart-tooltip-value" style={{ color: "var(--line)" }}>{locale === "fi" ? "Ilman tuottoa" : "Without returns"}: {fmt(Number(payload[1].value))} €</p>
                           </div>
                         ) : null
                       }
                     />
-                    <Area type="monotone" dataKey="netWorth" stroke="#4ade80" strokeWidth={2} fill="url(#nwGrowthGrad)" />
-                    <Area type="monotone" dataKey="baseline" stroke="#9f6ce9" strokeWidth={1.5} fill="url(#nwBaselineGrad)" strokeDasharray="4 4" />
+                    <Area isAnimationActive={false} type="monotone" dataKey="netWorth" stroke="var(--positive)" strokeWidth={3} fill="url(#nwGrowthGrad)" />
+                    <Area isAnimationActive={false} type="monotone" dataKey="baseline" stroke="var(--line)" strokeWidth={2} fill="url(#nwBaselineGrad)" strokeDasharray="4 4" />
                   </AreaChart>
                 </ResponsiveContainer>
               </ChartContainer>

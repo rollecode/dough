@@ -521,7 +521,7 @@ export default function TransactionsPage() {
               </div>
               <div className="list-item-amount">
                 <p className="list-item-amount-value" data-positive={tx.amount >= 0 || undefined}>
-                  {tx.amount < 0 ? <>-<F v={Math.abs(tx.amount)} /></> : <>+<F v={Math.abs(tx.amount)} /></>}
+                  {tx.amount < 0 ? <>−<F v={Math.abs(tx.amount)} /></> : <>+<F v={Math.abs(tx.amount)} /></>}
                 </p>
                 <p className="list-item-amount-date">{relativeDate(tx.date, locale)}</p>
               </div>

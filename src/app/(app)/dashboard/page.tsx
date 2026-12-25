@@ -34,7 +34,7 @@ import { fi as fiFns, enUS } from "date-fns/locale";
 
 // Chart colors for categories. Hues stay clear of green, amber and red so a spending slice
 // can never read as income or as a warning; the last slot is the neutral "other".
-const CATEGORY_COLORS = ["#239f9f", "#136491", "#6381f7", "#771bcc", "#b31a83", "#6b6a7c"];
+const CATEGORY_COLORS = ["var(--cat-1)", "var(--cat-2)", "var(--cat-3)", "var(--cat-4)", "var(--cat-5)", "var(--cat-6)"];
 
 interface IncomeSource {
   id: number;

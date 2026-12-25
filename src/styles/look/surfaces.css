@@ -1,0 +1,115 @@
+/* Look: background, lettering, cards and spacing. Loaded after the modules. */
+
+/* Background: one even wash behind the whole app. The grain is 0-1 % white and hides the
+   steps an 8-bit screen makes in a dark gradient. */
+:root.dark body {
+  font-family: var(--font-body);
+  font-feature-settings: normal;
+  background: var(--background);
+}
+
+:root.dark body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url(/grain.png), var(--wash);
+}
+:root.dark :is(.l-app-shell, .login-page, .app-loading-shell) {
+  background: none;
+}
+
+/* Lettering */
+:root.dark :is(h1, h2, h3, h4) { font-family: inherit; }
+:root.dark :is(.page-heading, .payoff-title, .metric-card-value, .metric-card-value-3xl, .daily-allowance-hero-value,
+  .net-worth-hero-value, .net-worth-card-value, .debt-breakdown-total, .debt-breakdown-month, .category-breakdown-donut-total,
+  .tx-balance-value, .budget-ready-value, .budget-monthnav-label) {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-stretch: 125%;
+  letter-spacing: -0.035em;
+  /* The fixed-width zeros of Mona Sans have a slash */
+  font-variant-numeric: lining-nums proportional-nums;
+}
+:root.dark .page-heading { font-size: 2.125rem; line-height: 1.1; margin-left: 0; }
+:root.dark .daily-allowance-hero-value { font-size: 4.75rem; font-weight: 800; }
+:root.dark :is(.metric-card-value, .metric-card-value-3xl, .net-worth-hero-value, .debt-breakdown-total) { font-size: 1.875rem; line-height: 1.15; }
+:root.dark .net-worth-hero-value { font-size: 2.75rem; padding: 0; }
+:root.dark .net-worth-card-value { font-size: 1.5rem; line-height: 1.2; }
+:root.dark .payoff-title { font-size: 1.5rem; }
+:root.dark :is(.spending-chart-title, .cash-flow-title, .category-breakdown-title, .recent-transactions-title,
+  .spending-heatmap-title, .spending-trends-title, .net-worth-list-heading, .settings-card-title) {
+  font-size: 1.1875rem;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+:root.dark .personal-greeting { margin-top: 0; padding: 0; }
+:root.dark .personal-greeting-text { font-size: 1.25rem; line-height: 1.45; font-weight: 500; color: var(--foreground); }
+:root.dark .personal-greeting-value { color: var(--foreground); }
+:root.dark .daily-allowance-hero-note { font-size: 1.125rem; line-height: 1.5; font-weight: 400; color: var(--foreground); margin-top: 0.75rem; max-width: 38rem; }
+:root.dark :is(.list-item-meta, .metric-card-label, .net-worth-card-label, .daily-allowance-hero-label) { font-weight: 500; line-height: 1.4; letter-spacing: 0; }
+:root.dark .app-version { opacity: 1; font-weight: 500; font-size: 1rem; }
+
+/* The page name says it already */
+:root.dark .page-header-row .page-subtitle,
+:root.dark .page-stack > div:first-child:not(.page-header-row) > .page-subtitle { display: none; }
+
+/* Surfaces */
+:root.dark .card { background: var(--card); padding-block: var(--card-pad); font-size: 1.0625rem; line-height: 1.5; transition: none; box-shadow: none; }
+:root.dark .card:hover { background: var(--card); }
+:root.dark :is(.card.metric-card, .card.net-worth-card, .card.net-worth-list, .card.spending-chart-card, .card.cash-flow-card,
+  .card.category-breakdown-card, .card.recent-transactions-card, .card.ai-summary-card, .card.debt-breakdown, .spending-heatmap-card, .spending-trends-card) { padding: var(--card-pad); }
+:root.dark .card.metric-card[style] { padding: var(--card-pad) !important; }
+:root.dark :is(.card.daily-allowance-hero, .card.net-worth-hero) { background: none; padding: 0; }
+:root.dark .card.list-card { padding: 0; }
+:root.dark .card.settings-card { background: var(--card); padding-block: var(--card-pad); }
+:root.dark :is(.card-header, .settings-card .card-content) { padding-inline: var(--card-pad); }
+
+/* Space */
+@media (min-width: 768px) {
+  :root.dark .l-page-container { padding: 2.75rem 3rem 2.5rem; }
+  :root.dark .app-version { padding: 0 3rem 2rem; }
+  :root.dark .l-main { padding-left: 256px; }
+  :root.dark .l-main[data-collapsed] { padding-left: 76px; }
+  :root.dark .l-sidebar { width: 256px; }
+  :root.dark .l-sidebar[data-collapsed] { width: 76px; }
+}
+:root.dark .l-page-container:has(.chat-page) { padding: 0; }
+:root.dark .page-stack { gap: var(--gap); }
+:root.dark :is(.daily-allowance-grid, .net-worth-grid, .page-grid-2, .page-grid-2-sm, .page-grid-3-sm, .invest-charts-grid, .subscription-grid, .net-worth-section, .settings-grid) { gap: var(--gap); }
+:root.dark :is(.metric-card-row, .net-worth-card-row) { position: relative; flex: 1; align-items: stretch; gap: 0; }
+:root.dark :is(.metric-card-row, .net-worth-card-row) > div:not(.metric-card-icon, .net-worth-card-icon) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+:root.dark :is(.metric-card-row, .net-worth-card-row) > :is(.metric-card-icon, .net-worth-card-icon) { position: absolute; top: 0.125rem; right: 0; margin: 0; color: var(--muted-foreground); }
+:root.dark :is(.cash-flow-card, .spending-chart-card) .chart-container { position: relative; flex: 1 1 auto; height: auto !important; min-height: 280px; }
+:root.dark :is(.cash-flow-card, .spending-chart-card) .chart-container > * { position: absolute; inset: 0; }
+:root.dark .month-bar-label::first-letter { text-transform: uppercase; }
+:root.dark .spending-heatmap-scroll { width: calc(round(down, 100%, 20px) - 4px); margin-left: 0; }
+:root.dark .spending-heatmap-grid { padding-right: 0; }
+:root.dark :is(.metric-card-icon, .net-worth-card-icon) svg { width: 1.25rem; height: 1.25rem; }
+:root.dark .metric-card-note { line-height: 1.4; }
+:root.dark .streak-bars { flex: 1 1 auto; min-height: 3.5rem; height: auto; margin: 0.75rem 0 0; gap: 0.375rem; }
+:root.dark :is(.streak-bar, .streak-bar-fill) { border-radius: 0.375rem; }
+:root.dark .streak-bar { height: auto; align-self: stretch; background: var(--field); }
+:root.dark .month-bars { flex: 1; justify-content: center; gap: 0.5rem; margin: 0.75rem 0 0.5rem; }
+:root.dark .month-bar-row { grid-template-columns: 5rem minmax(0, 1fr) auto; }
+:root.dark :is(.month-bar-track, .trend-row-track) { height: 0.625rem; border-radius: 1rem; background: var(--field); }
+:root.dark :is(.month-bar-fill, .trend-row-bar) { border-radius: 1rem; }
+:root.dark .trend-row { grid-template-columns: minmax(0, 1fr) minmax(5rem, 12rem) 4rem; }
+:root.dark .spending-trends-rows { justify-content: space-evenly; gap: 0.75rem; }
+:root.dark .budget-notice { grid-column: 1 / -1; margin: 0; padding: 1rem var(--card-pad); border: 0; background: var(--card); flex-wrap: nowrap; justify-content: space-between; }
+:root.dark .budget-notice-text { flex: 1; font-size: 1.0625rem; line-height: 1.45; }
+
+/* Heatmap */
+:root.dark .spending-heatmap-grid { gap: 4px; }
+:root.dark :is(.spending-heatmap-weeks, .spending-heatmap-week, .spending-heatmap-labels) { gap: 4px; }
+:root.dark .spending-heatmap-cell { width: 16px; height: 16px; border-radius: 4px; }
+:root.dark .spending-heatmap-label { height: 16px; min-height: 16px; padding-right: 0.5rem; }
+:root.dark .spending-heatmap-labels { padding-top: 28px; }
+:root.dark .spending-heatmap-months { grid-auto-columns: 20px; height: 28px; }
+:root.dark .spending-heatmap-cell.heatmap-level-0 { background: var(--field); }
+:root.dark .spending-heatmap-cell.heatmap-level-1 { background: color-mix(in oklab, var(--line) 30%, var(--card)); }
+:root.dark .spending-heatmap-cell.heatmap-level-2 { background: color-mix(in oklab, var(--line) 52%, var(--card)); }
+:root.dark .spending-heatmap-cell.heatmap-level-3 { background: color-mix(in oklab, var(--line) 76%, var(--card)); }
+:root.dark .spending-heatmap-cell.heatmap-level-4 { background: var(--line); }

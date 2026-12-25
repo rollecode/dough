@@ -1,0 +1,33 @@
+/* Look: phone width */
+
+@media (max-width: 767px) {
+  :root.dark .l-page-container { padding: 1rem 1rem 1.5rem; }
+  :root.dark .app-version { padding: 0.5rem 1rem 5.5rem; }
+  :root.dark .page-heading { font-size: 1.625rem; }
+  :root.dark .personal-greeting { margin-top: 0; }
+  :root.dark .daily-allowance-hero-value { font-size: 3.75rem; }
+  :root.dark :is(.metric-card-value, .metric-card-value-3xl) { font-size: 1.5rem; }
+  :root.dark .l-sidebar { width: 288px; background: var(--topbar); }
+  :root.dark .budget-notice { flex-wrap: wrap; }
+  :root.dark .month-bar-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.125rem 0.5rem; }
+  :root.dark .month-bar-track { grid-column: 1 / -1; grid-row: 2; }
+  :root.dark .trend-row { grid-template-columns: minmax(0, 1fr) 6rem 3.75rem; }
+  :root.dark .budget-grid { grid-template-columns: minmax(0, 1fr) 3.75rem 4rem 4rem; gap: 0.5rem; }
+  :root.dark .budget-table-header { font-size: 1rem; letter-spacing: -0.02em; }
+  :root.dark .budget-row-main :is(span, p) { white-space: normal; overflow: visible; }
+  :root.dark .ai-summary-actions .ai-summary-refresh:last-child { margin-right: -0.25rem; }
+  :root.dark .ai-summary-icon { gap: 0.25rem; letter-spacing: -0.02em; }
+  :root.dark .budget-row { min-height: 3.25rem; }
+  :root.dark .budget-center { gap: 0.5rem; justify-content: flex-start; }
+  :root.dark :is(.budget-ready-box, .budget-aom-box) { padding: 0.5rem 0.625rem; letter-spacing: -0.01em; }
+  :root.dark .page-heading { white-space: nowrap; }
+  :root.dark .page-header-row { flex-wrap: wrap; row-gap: 0.75rem; }
+  :root.dark .ai-summary-refresh { width: 1.75rem; }
+  :root.dark .ai-summary-header { gap: 0.25rem; }
+  :root.dark .list-edit-field { flex: 1 1 calc(50% - 0.5rem); }
+  :root.dark .list-edit-input { height: 2.5rem; }
+  :root.dark :is(.page-grid-2-sm, .page-grid-3-sm) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root.dark .page-grid-3-sm > :last-child { grid-column: 1 / -1; }
+  :root.dark .subscription-card-name:has(~ .badge) { flex-basis: 100%; }
+  :root.dark .invest-charts-grid { gap: 2rem; }
+}

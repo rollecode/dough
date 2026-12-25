@@ -82,7 +82,7 @@ function TickerChart({ data, dataMax, currency, fmt: fmtFn, range, height = 100,
   if (filtered.length < 2) return null;
   const uid = `tc-${++tickerChartId}`;
   // Coloured by where the shown range went, not by today's move.
-  const color = filtered[filtered.length - 1].c >= filtered[0].c ? "#4ade80" : "#f87171";
+  const color = filtered[filtered.length - 1].c >= filtered[0].c ? "var(--positive)" : "var(--negative)";
   const chartData = filtered.map((p) => {
     const d = new Date(p.t * 1000);
     return { date: `${d.getDate()}.${d.getMonth() + 1}.${range === "MAX" ? d.getFullYear() : ""}`, price: p.c };
@@ -107,13 +107,13 @@ function TickerChart({ data, dataMax, currency, fmt: fmtFn, range, height = 100,
               return (
                 <div className="chart-tooltip">
                   <p className="chart-tooltip-label">{label}</p>
-                  <p className="chart-tooltip-value" style={{ color, fontSize: "0.8125rem" }}>{fmtFn(val)} {currency}</p>
+                  <p className="chart-tooltip-value" style={{ color, fontSize: "1rem" }}>{fmtFn(val)} {currency}</p>
                 </div>
               );
             }}
           />
         )}
-        <Area type="monotone" dataKey="price" stroke={color} strokeWidth={2} fill={`url(#${uid})`} dot={false} />
+        <Area isAnimationActive={false} type="monotone" dataKey="price" stroke={color} strokeWidth={3} fill={`url(#${uid})`} dot={false} />
       </AreaChart>
     </ResponsiveContainer>
   );
@@ -500,17 +500,17 @@ export default function InvestmentsPage() {
                   <AreaChart data={projection.timeline} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                     <defs>
                       <linearGradient id="investGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#4ade80" stopOpacity={0.3} />
-                        <stop offset="100%" stopColor="#4ade80" stopOpacity={0} />
+                        <stop offset="0%" stopColor="var(--positive)" stopOpacity={0.3} />
+                        <stop offset="100%" stopColor="var(--positive)" stopOpacity={0} />
                       </linearGradient>
                       <linearGradient id="investedGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#9f6ce9" stopOpacity={0.2} />
-                        <stop offset="100%" stopColor="#9f6ce9" stopOpacity={0} />
+                        <stop offset="0%" stopColor="var(--line)" stopOpacity={0.2} />
+                        <stop offset="100%" stopColor="var(--line)" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
-                    <XAxis dataKey="year" tick={{ fill: "#71717a", fontSize: 13 }} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}${locale === "fi" ? "v" : "y"}`} />
-                    <YAxis tick={{ fill: "#71717a", fontSize: 13 }} tickLine={false} axisLine={false} tickFormatter={(v) => mask(v >= 1000000 ? `${(v / 1000000).toFixed(1)}M €` : v >= 1000 ? `${(v / 1000).toFixed(0)}k €` : `${Math.round(v)} €`)} width={60} />
+                    <XAxis dataKey="year" interval="equidistantPreserveStart" minTickGap={16} tickMargin={8} tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}${locale === "fi" ? "v" : "y"}`} />
+                    <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} tickFormatter={(v) => mask(v >= 1000000 ? `${(v / 1000000).toFixed(1)}M €` : v >= 1000 ? `${String(+(v / 1000).toFixed(1)).replace(".", ",")}k €` : `${Math.round(v)} €`)} width={72} />
                     <Tooltip
                       trigger={tooltipTrigger}
                       content={({ active, payload, label }) =>
@@ -523,8 +523,8 @@ export default function InvestmentsPage() {
                         ) : null
                       }
                     />
-                    <Area type="monotone" dataKey="value" stroke="#4ade80" strokeWidth={2} fill="url(#investGrad)" />
-                    <Area type="monotone" dataKey="invested" stroke="#9f6ce9" strokeWidth={1.5} fill="url(#investedGrad)" strokeDasharray="4 4" />
+                    <Area isAnimationActive={false} type="monotone" dataKey="value" stroke="var(--positive)" strokeWidth={3} fill="url(#investGrad)" />
+                    <Area isAnimationActive={false} type="monotone" dataKey="invested" stroke="var(--line)" strokeWidth={2} fill="url(#investedGrad)" strokeDasharray="4 4" />
                   </AreaChart>
                 </ResponsiveContainer>
               </ChartContainer>
@@ -561,13 +561,13 @@ export default function InvestmentsPage() {
                     <AreaChart data={progress} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                       <defs>
                         <linearGradient id="progressGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#4ade80" stopOpacity={0.3} />
-                          <stop offset="100%" stopColor="#4ade80" stopOpacity={0} />
+                          <stop offset="0%" stopColor="var(--positive)" stopOpacity={0.3} />
+                          <stop offset="100%" stopColor="var(--positive)" stopOpacity={0} />
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
-                      <XAxis dataKey="date" tick={{ fill: "#71717a", fontSize: 13 }} tickLine={false} axisLine={false} tickFormatter={(v) => { const p = String(v).split("-"); return `${Number(p[2])}.${Number(p[1])}.`; }} interval="preserveStartEnd" />
-                      <YAxis tick={{ fill: "#71717a", fontSize: 13 }} tickLine={false} axisLine={false} tickFormatter={(v) => mask(v >= 1000000 ? `${(v / 1000000).toFixed(1)}M €` : v >= 1000 ? `${(v / 1000).toFixed(0)}k €` : `${Math.round(v)} €`)} width={60} />
+                      <XAxis dataKey="date" interval="equidistantPreserveStart" minTickGap={16} tickMargin={8} tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} tickFormatter={(v) => { const p = String(v).split("-"); return `${Number(p[2])}.${Number(p[1])}.`; }} />
+                      <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} tickFormatter={(v) => mask(v >= 1000000 ? `${(v / 1000000).toFixed(1)}M €` : v >= 1000 ? `${String(+(v / 1000).toFixed(1)).replace(".", ",")}k €` : `${Math.round(v)} €`)} width={72} />
                       <Tooltip
                         trigger={tooltipTrigger}
                         content={({ active, payload, label }) =>
@@ -580,8 +580,8 @@ export default function InvestmentsPage() {
                           ) : null
                         }
                       />
-                      <Area type="monotone" dataKey="value" stroke="#4ade80" strokeWidth={2} fill="url(#progressGrad)" />
-                      <Area type="monotone" dataKey="invested" stroke="#9f6ce9" strokeWidth={1.5} fill="none" strokeDasharray="4 4" />
+                      <Area isAnimationActive={false} type="monotone" dataKey="value" stroke="var(--positive)" strokeWidth={3} fill="url(#progressGrad)" />
+                      <Area isAnimationActive={false} type="monotone" dataKey="invested" stroke="var(--line)" strokeWidth={2} fill="none" strokeDasharray="4 4" />
                     </AreaChart>
                   </ResponsiveContainer>
                 </ChartContainer>

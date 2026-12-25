@@ -12,6 +12,7 @@ Custom SMACSS-derivative CSS framework replacing Tailwind CSS. All styles live i
 - `state.css` — Global state classes (.is-active, .is-disabled, .is-loading, .is-hidden)
 - `layout.css` — App shell, sidebar, top bar, page container, layout utilities
 - `modules/` — One CSS file per UI component and page component
+- `look/` — The app's look, loaded last: `surfaces.css` (background, lettering, cards), `controls.css` (menu, buttons, fields), `phone.css` (under 768px)
 - `index.css` — Single import entry point
 
 ### Variant pattern
@@ -48,6 +49,13 @@ Page-specific card styles use compound selectors to beat base component specific
 ### Dark mode
 
 All colors use CSS custom properties defined in `theme.css`. Dark mode is always active (`className="dark"` on html). Variables switch values under `.dark` selector.
+
+### Look
+
+- Headings and figures use Mona Sans at 125 % width (`--font-display`), text uses Instrument Sans (`--font-body`), the logo Syne. All 3 load in `src/app/layout.tsx`
+- `--primary` fills buttons and active menu items, `--line` is the lighter purple for chart lines, icons and switches
+- The background is one vertical wash (`--wash`) with `public/grain.png` on top, which hides colour steps
+- Text is never smaller than 16px
 
 ### Utility classes
 

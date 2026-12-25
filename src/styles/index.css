@@ -53,3 +53,8 @@
 @import "./modules/daily-report.css";
 @import "./modules/swipe-row.css";
 @import "./modules/pages.css";
+
+/* Look, after the modules it adjusts */
+@import "./look/surfaces.css";
+@import "./look/controls.css";
+@import "./look/phone.css";

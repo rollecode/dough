@@ -606,7 +606,7 @@ export function AddExpenseDialog({ open, onOpenChange, initialDate, initialAccou
                         <span className="dup-warning-row-meta">{[d.account, dayLabel(d.date, locale)].filter(Boolean).join(" · ")}</span>
                       </div>
                       <span className="dup-warning-row-amt" data-negative={d.amount < 0 || undefined}>
-                        {d.amount < 0 ? "-" : "+"}<F v={Math.abs(d.amount)} s=" €" />
+                        {d.amount < 0 ? "−" : "+"}<F v={Math.abs(d.amount)} s=" €" />
                       </span>
                     </div>
                   ))}

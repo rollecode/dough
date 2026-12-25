@@ -83,7 +83,6 @@ export function DailyAllowance({
       .then((d) => { if (d?.burn_rate) setBurn(d.burn_rate); })
       .catch((err) => console.error("[daily-allowance] Load error:", err));
   }, []);
-  const burnDays = Object.entries(burn?.by_date ?? {}).map(([date, spent]) => ({ date, spent }));
   const [infoOpen, setInfoOpen] = useState(false);
   const [budgetInfoOpen, setBudgetInfoOpen] = useState(false);
   const [billsInfoOpen, setBillsInfoOpen] = useState(false);
@@ -119,8 +118,8 @@ export function DailyAllowance({
                   const endAbs = budgetBreakdown.endDay;
                   const startDay = startAbs > dim ? startAbs - dim : startAbs;
                   const endDay = endAbs > dim ? endAbs - dim : endAbs;
-                  const startMonth = startAbs > dim ? now2.getMonth() + 2 : now2.getMonth() + 1;
-                  const endMonth = endAbs > dim ? now2.getMonth() + 2 : now2.getMonth() + 1;
+                  const startMonth = startAbs > dim ? (now2.getMonth() + 1) % 12 + 1 : now2.getMonth() + 1;
+                  const endMonth = endAbs > dim ? (now2.getMonth() + 1) % 12 + 1 : now2.getMonth() + 1;
                   const range = startMonth === endMonth
                     ? `${startDay}.${startMonth}.\u2013${endDay}.${endMonth}.`
                     : `${startDay}.${startMonth}.\u2013${endDay}.${endMonth}.`;
@@ -197,39 +196,39 @@ export function DailyAllowance({
               <> {locale === "fi" ? "Tulossa " : "Upcoming "}<span className="text-negative"><F v={upcomingBills} s={` ${currency}`} /></span>{locale === "fi" ? " laskuja ja velkoja." : " in bills and debts."}</>
             )}
           </p>
-          {budgetNotice && (
-            <div className="budget-notice">
-              <span className="budget-notice-text">
-                {(() => {
-                  const reasons: string[] = [];
-                  if (budgetNotice.obligationAmount > 0) {
-                    reasons.push(locale === "fi"
-                      ? `${budgetNotice.obligationName} (${fmt(budgetNotice.obligationAmount)} €) erääntyy ennen seuraavaa rahapäivää`
-                      : `${budgetNotice.obligationName} (${fmt(budgetNotice.obligationAmount)} €) is due before your next payday`);
-                  }
-                  if (budgetNotice.savingReserve > 0) {
-                    reasons.push(locale === "fi"
-                      ? `säästötavoite (${fmt(budgetNotice.savingReserve)} €) varataan jaksolle`
-                      : `your saving goal (${fmt(budgetNotice.savingReserve)} €) is reserved for the period`);
-                  }
-                  const joined = reasons.join(locale === "fi" ? " ja " : " and ");
-                  return locale === "fi"
-                    ? `Budjetti on pieni, koska ${joined}. Nämä varataan saldosta ennen päivittäistä käyttöä.`
-                    : `Budget is low because ${joined}. These are reserved from your balance before daily spending.`;
-                })()}
-              </span>
-              <Link href={budgetNotice.href} className="budget-notice-btn">
-                {budgetNotice.linkTo === "saving"
-                  ? (locale === "fi" ? "Säädä säästötavoitetta" : "Adjust saving goal")
-                  : (locale === "fi" ? "Tarkista erääntymispäivä" : "Check due date")}
-              </Link>
-            </div>
-          )}
         </div>
         <div className="daily-allowance-hero-bg">
           <Wallet />
         </div>
       </Card>
+      {budgetNotice && (
+        <div className="budget-notice">
+          <span className="budget-notice-text">
+            {(() => {
+              const reasons: string[] = [];
+              if (budgetNotice.obligationAmount > 0) {
+                reasons.push(locale === "fi"
+                  ? `${budgetNotice.obligationName} (${fmt(budgetNotice.obligationAmount)} €) erääntyy ennen seuraavaa rahapäivää`
+                  : `${budgetNotice.obligationName} (${fmt(budgetNotice.obligationAmount)} €) is due before your next payday`);
+              }
+              if (budgetNotice.savingReserve > 0) {
+                reasons.push(locale === "fi"
+                  ? `säästötavoite (${fmt(budgetNotice.savingReserve)} €) varataan jaksolle`
+                  : `your saving goal (${fmt(budgetNotice.savingReserve)} €) is reserved for the period`);
+              }
+              const joined = reasons.join(locale === "fi" ? " ja " : " and ");
+              return locale === "fi"
+                ? `Budjetti on pieni, koska ${joined}. Nämä varataan saldosta ennen päivittäistä käyttöä.`
+                : `Budget is low because ${joined}. These are reserved from your balance before daily spending.`;
+            })()}
+          </span>
+          <Link href={budgetNotice.href} className="budget-notice-btn">
+            {budgetNotice.linkTo === "saving"
+              ? (locale === "fi" ? "Säädä säästötavoitetta" : "Adjust saving goal")
+              : (locale === "fi" ? "Tarkista erääntymispäivä" : "Check due date")}
+          </Link>
+        </div>
+      )}
 
       {monthIncome > 0 && (
         <Card className="metric-card">
@@ -283,7 +282,7 @@ export function DailyAllowance({
           <div>
             <p className="metric-card-label"><Link href="/accounts" className="card-title-link">{t.dashboard.available}</Link></p>
             <p className="metric-card-value"><F v={availableBalance} s={` ${currency}`} /></p>
-            {accountCount > 0 && <p className="metric-card-note">{mask(accountCount)} {locale === "fi" ? "tiliä" : "accounts"}</p>}
+            {accountCount > 0 && <p className="metric-card-note">{mask(accountCount)} {locale === "fi" ? "tiliä" : accountCount === 1 ? "account" : "accounts"}</p>}
           </div>
         </div>
       </Card>
@@ -334,12 +333,11 @@ export function DailyAllowance({
           <div>
             <p className="metric-card-label"><Link href="/transactions" className="card-title-link">{locale === "fi" ? "Kulutusvauhti" : "Burn rate"}</Link></p>
             <p className="metric-card-value">{burn ? <F v={burn.per_day} s={` ${currency}/${locale === "fi" ? "pv" : "day"}`} /> : "…"}</p>
-            <BurnBars history={burnDays} average={burn?.per_day ?? 0} />
             <p className="metric-card-note">
               {trendPercent !== 0 ? (
                 <>
                   <span className={trendPercent > 0 ? "text-negative" : "text-positive"}>
-                    {trendPercent > 0 ? "+" : ""}{mask(trendPercent)}%
+                    {trendPercent > 0 ? "+" : "−"}{mask(Math.abs(trendPercent))}%
                   </span>
                   {" "}{locale === "fi" ? "vs ed. viikko" : "vs last week"}
                 </>
@@ -350,29 +348,6 @@ export function DailyAllowance({
           </div>
         </div>
       </Card>
-    </div>
-  );
-}
-
-function BurnBars({ history, average }: { history: { date: string; spent: number }[]; average: number }) {
-  const days = [...history]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(-14);
-
-  if (days.length < 3) {
-    return null;
-  }
-
-  const peak = Math.max(average, ...days.map((d) => d.spent)) || 1;
-
-  return (
-    <div className="burn-bars" aria-hidden="true">
-      {days.map((d) => (
-        <span key={d.date} className={`burn-bar ${d.spent > average ? "is-over" : ""}`}>
-          <span className="burn-bar-fill" style={{ height: `${Math.max(2, (d.spent / peak) * 100)}%` }} />
-        </span>
-      ))}
-      <span className="burn-bars-average" style={{ bottom: `${(average / peak) * 100}%` }} />
     </div>
   );
 }

@@ -79,13 +79,13 @@ export function SavingsStreak({ dailyBudget, todaySpent, discretionaryTarget, sp
             {/* The budget line sits where a bar would reach at exactly 100% of that day's budget. */}
             <span className="streak-bars-limit" style={{ bottom: `${(1 / scale) * 100}%` }} />
           </div>
-          <p className="metric-card-note">
-            {currentStreak > 0
-              ? (locale === "fi" ? `Olet onnistunut selviämään alle päiväbudjetin ${currentStreak} päivää putkeen.` : `You've stayed under budget ${currentStreak} days in a row.`)
-              : todaySpent > todayBudget
-              ? (locale === "fi" ? "Päiväbudjetti ylitetty. Huomenna uusi mahdollisuus!" : "Over budget today. Tomorrow is a fresh start!")
-              : (locale === "fi" ? "Ei putkea vielä. Pysy budjetissa tänään!" : "No streak yet. Stay under budget today!")}
-          </p>
+          {currentStreak === 0 && (
+            <p className="metric-card-note">
+              {todaySpent > todayBudget
+                ? (locale === "fi" ? "Päiväbudjetti ylitetty. Huomenna uusi mahdollisuus!" : "Over budget today. Tomorrow is a fresh start!")
+                : (locale === "fi" ? "Ei putkea vielä. Pysy budjetissa tänään!" : "No streak yet. Stay under budget today!")}
+            </p>
+          )}
         </div>
       </div>
     </Card>

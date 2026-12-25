@@ -49,13 +49,13 @@
   justify-content: center;
   border-radius: 9999px;
   background-color: var(--muted);
-  font-size: 0.875rem;
-  line-height: 1.25rem;
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
   color: var(--muted-foreground);
 }
 
 .avatar[data-size="sm"] .avatar-fallback {
-  font-size: 0.8125rem;
+  font-size: 1rem;
 }
 
 .avatar-badge {
@@ -126,7 +126,7 @@
   justify-content: center;
   border-radius: 9999px;
   background-color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 1.0625rem;
   color: var(--muted-foreground);
   box-shadow: 0 0 0 2px var(--background);
 }

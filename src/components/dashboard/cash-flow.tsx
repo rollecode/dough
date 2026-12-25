@@ -34,11 +34,11 @@ function IncomeBarShape(props: { x?: number; y?: number; width?: number; height?
   const { x = 0, y = 0, width = 0, height = 0, payload } = props;
   if (height <= 0) return null;
   const r = payload?.upcomingIncome && payload.upcomingIncome > 0 ? 0 : 4;
-  if (r === 0) return <rect x={x} y={y} width={width} height={height} fill="#4ade80" />;
+  if (r === 0) return <rect x={x} y={y} width={width} height={height} fill="var(--positive)" />;
   return (
     <path
       d={`M${x},${y + r} Q${x},${y} ${x + r},${y} L${x + width - r},${y} Q${x + width},${y} ${x + width},${y + r} L${x + width},${y + height} L${x},${y + height} Z`}
-      fill="#4ade80"
+      fill="var(--positive)"
     />
   );
 }
@@ -93,19 +93,19 @@ export function CashFlowChart({ data }: CashFlowProps) {
           <BarChart data={data} margin={{ top: 10, right: 4, left: 0, bottom: 0 }}>
             <defs>
               <pattern id="upcoming-income-pattern" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
-                <rect width="6" height="6" fill="#4ade80" fillOpacity="0.15" />
-                <line x1="0" y1="0" x2="0" y2="6" stroke="#4ade80" strokeWidth="2" strokeOpacity="0.5" />
+                <rect width="6" height="6" fill="var(--positive)" fillOpacity="0.15" />
+                <line x1="0" y1="0" x2="0" y2="6" stroke="var(--positive)" strokeWidth="2" strokeOpacity="0.5" />
               </pattern>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
-            <XAxis dataKey="month" tick={{ fill: "#71717a", fontSize: 13 }} tickLine={false} axisLine={false} />
-            <YAxis tick={{ fill: "#71717a", fontSize: 13 }} tickLine={false} axisLine={false} tickFormatter={(v) => mask(v >= 1000 ? `${(v/1000).toFixed(0)}k €` : `${Math.round(v)} €`)} width={54} />
+            <XAxis dataKey="month" interval="equidistantPreserveStart" minTickGap={16} tickMargin={8} tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} />
+            <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} tickFormatter={(v) => mask(`${Math.round(v)} €`)} width={64} />
             {tt.reporter}
             <Tooltip {...tt.tooltipProps} content={<CustomTooltip />} cursor={{ fill: "rgba(255,255,255,0.03)" }} trigger={tooltipTrigger} />
             <ReferenceLine y={0} stroke="rgba(255,255,255,0.1)" />
-            <Bar dataKey="income" stackId="income" shape={<IncomeBarShape />} barSize={20} />
-            <Bar dataKey="upcomingIncome" stackId="income" fill="url(#upcoming-income-pattern)" radius={[4, 4, 0, 0]} barSize={20} />
-            <Bar dataKey="expenses" fill="#f87171" radius={[4, 4, 0, 0]} barSize={20} />
+            <Bar isAnimationActive={false} dataKey="income" stackId="income" shape={<IncomeBarShape />} barSize={20} />
+            <Bar isAnimationActive={false} dataKey="upcomingIncome" stackId="income" fill="url(#upcoming-income-pattern)" radius={[4, 4, 0, 0]} barSize={20} />
+            <Bar isAnimationActive={false} dataKey="expenses" fill="var(--negative)" radius={[4, 4, 0, 0]} barSize={20} />
           </BarChart>
         </ResponsiveContainer>
         </div>

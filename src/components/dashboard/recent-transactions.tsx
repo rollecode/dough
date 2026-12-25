@@ -41,7 +41,7 @@ export function RecentTransactions({ transactions, currency = "€" }: RecentTra
             </div>
             <div className="recent-transactions-amount">
               <p className="recent-transactions-amount-value" data-type={tx.amount < 0 ? "expense" : "income"}>
-                {tx.amount < 0 ? <>-<F v={Math.abs(tx.amount)} s={` ${currency}`} /></> : <>+<F v={Math.abs(tx.amount)} s={` ${currency}`} /></>}
+                {tx.amount < 0 ? <>−<F v={Math.abs(tx.amount)} s={` ${currency}`} /></> : <>+<F v={Math.abs(tx.amount)} s={` ${currency}`} /></>}
               </p>
               <p className="recent-transactions-date">{relativeDate(tx.date, locale)}</p>
             </div>

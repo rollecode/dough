@@ -24,15 +24,15 @@
 }
 
 .progress-label {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
   font-weight: 500;
 }
 
 .progress-value {
   margin-left: auto;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
   font-weight: 700;

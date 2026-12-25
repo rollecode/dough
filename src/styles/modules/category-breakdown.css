@@ -2,7 +2,7 @@
 
 .card.category-breakdown-card {
   border: none;
-  background-color: var(--glass-bg, rgba(255, 255, 255, 0.02));
+  background-color: var(--card);
   padding: 1.25rem;
   gap: 0;
 }
@@ -18,7 +18,7 @@
 }
 
 .category-breakdown-title {
-  font-size: 0.875rem;
+  font-size: 1.0625rem;
   font-weight: 500;
   color: var(--muted-foreground);
   text-transform: none;
@@ -88,7 +88,7 @@
 }
 
 .category-breakdown-donut-label {
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: var(--muted-foreground);
   text-transform: none;
   letter-spacing: 0;
@@ -135,7 +135,7 @@
 }
 
 .category-breakdown-legend-text {
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: var(--foreground);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -143,7 +143,7 @@
 }
 
 .category-breakdown-legend-amount {
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--foreground);
   white-space: nowrap;

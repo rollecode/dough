@@ -1,6 +1,14 @@
-### 4.8.19: 2026-12-25
+### 5.0.0: 2026-12-25
 
+* Change the look to near-black purple with quieter accents
+* Change fonts to wide Mona Sans headings and Instrument Sans text
+* Change the smallest text size to 16 pixels
+* Replace spotty background gradients with one even wash
+* Remove glass effects from cards
+* Change menu highlights to fit their text
+* Remove empty space in dashboard and phone cards
 * Fix net worth line vanishing around New Year
+* Fix daily budget dates showing month 13
 
 ### 4.8.18: 2026-12-23
 

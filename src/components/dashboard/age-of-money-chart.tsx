@@ -53,17 +53,17 @@ export function AgeOfMoneyChart() {
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={hist} margin={{ top: 8, right: 12, bottom: 0, left: -18 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-            <XAxis dataKey="label" tick={{ fill: "#71717a", fontSize: 13 }} tickLine={false} axisLine={false} />
-            <YAxis tick={{ fill: "#71717a", fontSize: 13 }} tickLine={false} axisLine={false} width={30} allowDecimals={false} domain={[0, (m: number) => Math.max(m, 10)]} />
+            <XAxis dataKey="label" interval="equidistantPreserveStart" minTickGap={16} tickMargin={8} tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} />
+            <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} width={30} allowDecimals={false} domain={[0, (m: number) => Math.max(m, 10)]} />
             <Tooltip
               trigger={tooltipTrigger}
               cursor={{ stroke: "rgba(255,255,255,0.1)" }}
-              contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: "0.5rem", fontSize: "0.8125rem" }}
+              contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: "0.5rem", fontSize: "1rem" }}
               labelStyle={{ color: "var(--muted-foreground)" }}
               formatter={(v) => [`${v} ${locale === "fi" ? "pv" : "days"}`, locale === "fi" ? "Rahan ikä" : "Age of money"]}
             />
             {curInHist && <ReferenceLine x={monthLabel(cur)} stroke="rgba(255,255,255,0.25)" strokeDasharray="4 4" />}
-            <Line type="monotone" dataKey="age" stroke="var(--chart-3, #f59e0b)" strokeWidth={2} dot={{ r: 2 }} />
+            <Line isAnimationActive={false} type="monotone" dataKey="age" stroke="var(--chart-3, #f59e0b)" strokeWidth={3} dot={{ r: 2 }} />
           </LineChart>
         </ResponsiveContainer>
       </ChartContainer>

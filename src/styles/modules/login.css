@@ -1,4 +1,4 @@
-/* Module: login — modern dark glassmorphism */
+/* Module: login — sign-in page */
 
 .login-page {
   display: flex;
@@ -6,7 +6,6 @@
   justify-content: center;
   min-height: 100vh;
   background-color: var(--background);
-  background-image: var(--app-gradient, none);
   background-attachment: fixed;
   background-repeat: no-repeat;
 }
@@ -41,10 +40,10 @@
   width: 100%;
   height: 48px;
   padding: 0 16px;
-  font-size: 14px;
+  font-size: 1.0625rem;
   color: var(--foreground);
-  background: var(--glass-bg, rgba(255, 255, 255, 0.04));
-  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.06));
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   outline: none;
   transition: border-color 200ms, background-color 200ms;
@@ -61,7 +60,7 @@
 }
 
 .login-error {
-  font-size: 13px;
+  font-size: 1rem;
   color: var(--negative);
   text-align: left;
 }
@@ -70,7 +69,7 @@
   width: 100%;
   height: 48px;
   margin-top: 8px;
-  font-size: 14px;
+  font-size: 1.0625rem;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: #fff;
@@ -110,16 +109,13 @@
   width: 100%;
   max-width: 26rem;
   border-radius: var(--radius);
-  border: 1px solid var(--glass-border, var(--border));
-  background-color: var(--glass-bg, var(--card));
-  background-image: var(--glass-sheen, none);
-  backdrop-filter: var(--glass-blur, none);
-  -webkit-backdrop-filter: var(--glass-blur, none);
+  border: 1px solid var(--border);
+  background-color: var(--card);
   padding: 1.75rem;
 }
 
 .oauth-consent-title {
-  font-family: var(--font-syne), var(--font-google-sans), sans-serif;
+  font-family: var(--font-syne), var(--font-instrument), sans-serif;
   font-size: 1.5rem;
   font-weight: 700;
   margin: 0;
@@ -142,7 +138,7 @@
 .oauth-consent-scopes li {
   position: relative;
   padding-left: 1.25rem;
-  font-size: 0.9375rem;
+  font-size: 1.0625rem;
   line-height: 1.5rem;
 }
 
@@ -158,7 +154,7 @@
 }
 
 .oauth-consent-note {
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: var(--muted-foreground);
   margin: 0 0 1.25rem;
 }

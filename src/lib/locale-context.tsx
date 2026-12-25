@@ -128,6 +128,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     let formatted = n.toFixed(decimals);
     // Normalise negative zero ("-0", "-0.00") so it never shows as a minus
     if (/^-0(\.0+)?$/.test(formatted)) formatted = formatted.slice(1);
+    formatted = formatted.replace("-", "\u2212");
     if (!privacyMode) return formatted;
     return formatted.replace(/\d/g, "•");
   }, [decimals, privacyMode]);

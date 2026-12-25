@@ -411,7 +411,7 @@ export default function AccountsPage() {
                           <span className="reconcile-suspect-payee">{s.payee}</span>
                           <span className="reconcile-suspect-meta">{fmtDate(s.date)}</span>
                         </div>
-                        <span className="reconcile-suspect-amt" data-negative={s.amount < 0 || undefined}>{s.amount < 0 ? "-" : "+"}<F v={Math.abs(s.amount)} s=" €" /></span>
+                        <span className="reconcile-suspect-amt" data-negative={s.amount < 0 || undefined}>{s.amount < 0 ? "−" : "+"}<F v={Math.abs(s.amount)} s=" €" /></span>
                         <button type="button" className="reconcile-suspect-del" onClick={() => deleteSuspect(s.id, s.amount)} aria-label={locale === "fi" ? "Poista" : "Delete"}>
                           <Trash2 />
                         </button>
