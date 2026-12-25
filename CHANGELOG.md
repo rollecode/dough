@@ -1,3 +1,8 @@
+### 5.0.3: 2026-12-25
+
+* Fix empty space in dashboard cards when the budget is low
+* Make the background darker with a clearer gradient
+
 ### 5.0.2: 2026-12-25
 
 * Show the weekday and full date in dashboard chart tooltips
