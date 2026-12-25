@@ -59,6 +59,9 @@
   --tooltip: #000;
   --popover-foreground: var(--foreground);
   --field: #2a2040;
+  /* Inputs, buttons and filter chips: see-through, a step above --card */
+  --control: rgb(190 170 240 / 0.08);
+  --control-on: rgb(167 152 212 / 0.24);
   --primary: #4a3d69;
   --primary-foreground: #ffffff;
   /* Purple for lines, icons and links: --primary is too dark to read as text */
