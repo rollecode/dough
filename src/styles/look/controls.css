@@ -51,13 +51,13 @@
 :root.dark .l-sidebar-link-icon { width: 1.375rem; height: 1.375rem; }
 :root.dark .l-sidebar-badge { margin-left: 0; min-width: 1.625rem; height: 1.625rem; color: var(--primary-foreground); }
 @media (hover: hover) {
-  :root.dark .l-sidebar-link:not(.is-active):hover { background: var(--field); color: var(--foreground); }
+  :root.dark .l-sidebar-link:not(.is-active):hover { background: color-mix(in oklab, var(--primary) 28%, transparent); color: var(--foreground); }
 }
 :root.dark .l-topbar { background: var(--topbar); backdrop-filter: none; -webkit-backdrop-filter: none; border: 0; }
 :root.dark .l-topbar-btn { width: 2.75rem; height: 2.75rem; color: var(--foreground); }
 :root.dark .l-topbar-btn svg { width: 1.5rem; height: 1.5rem; }
 
-:root.dark .l-sidebar-link.is-active { background: var(--primary); color: var(--primary-foreground); }
+:root.dark .l-sidebar-link.is-active { background: color-mix(in oklab, var(--primary) 50%, transparent); color: var(--primary-foreground); }
 
 /* Rows */
 :root.dark :is(.list-item, .tx-day-header, .edit-item) { padding-inline: var(--card-pad); }
