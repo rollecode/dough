@@ -1,3 +1,10 @@
+### 5.0.4: 2026-12-25
+
+* Mute the purple at the bottom of the background
+* Make card backgrounds more see-through
+* Soften the active and hovered sidebar links
+* Make numbers in text semibold
+
 ### 5.0.3: 2026-12-25
 
 * Fix empty space in dashboard cards when the budget is low
