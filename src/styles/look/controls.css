@@ -82,6 +82,9 @@
 :root.dark .subscription-card .switch[data-checked] { background: color-mix(in oklab, var(--brand), white); }
 :root.dark .subscription-card .switch[data-unchecked] { background: color-mix(in oklab, var(--brand) 30%, transparent); }
 :root.dark .subscription-card .badge.badge-matched { background: color-mix(in oklab, var(--brand) 30%, transparent); color: color-mix(in oklab, var(--brand) 40%, white); }
+/* The switch stands beside the figures, so it adds no line of its own to the row */
+:root.dark .list-item-end:has(.switch) { display: grid; grid-template-columns: auto auto; gap: 0 1rem; justify-items: end; align-items: start; }
+:root.dark .list-item-end:has(.switch) > span { grid-column: 2; grid-row: 1 / span 2; }
 :root.dark .debt-breakdown-tile { background: var(--field); border-radius: var(--r-field); }
 :root.dark .ai-summary-card { overflow: visible; }
 :root.dark :is(.ai-summary-icon, .ai-summary-refresh) svg { width: 1.125rem; height: 1.125rem; }
