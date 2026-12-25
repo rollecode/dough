@@ -38,7 +38,7 @@
 :root.dark .net-worth-card-value { font-size: 1.5rem; line-height: 1.2; }
 :root.dark .payoff-title { font-size: 1.5rem; }
 :root.dark :is(.spending-chart-title, .cash-flow-title, .category-breakdown-title, .recent-transactions-title,
-  .spending-heatmap-title, .spending-trends-title, .net-worth-list-heading, .settings-card-title) {
+  .spending-heatmap-title, .spending-trends-title, .net-worth-list-heading, .settings-card-title, .card-title) {
   font-size: 1.1875rem;
   line-height: 1.4;
   font-weight: 600;
