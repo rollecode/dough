@@ -1,5 +1,6 @@
 # Dough
 
+[![Version](https://img.shields.io/github/v/release/rollecode/dough?style=for-the-badge&label=version)](https://github.com/rollecode/dough/releases/latest)
 ![Next.js](https://img.shields.io/badge/Next.js_16-000000?style=for-the-badge&logo=next.js&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 ![Claude](https://img.shields.io/badge/Claude_AI-cc785c?style=for-the-badge&logo=anthropic&logoColor=white)
