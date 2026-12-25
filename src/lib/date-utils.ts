@@ -37,8 +37,16 @@ export function dayHeading(dateStr: string, locale: string = "en"): string {
   const loc = localeMap[locale] || enUS;
   if (isToday(date)) return locale === "fi" ? "Tänään" : "Today";
   if (isYesterday(date)) return locale === "fi" ? "Eilen" : "Yesterday";
-  const s = format(date, "EEEE d.M.yyyy", { locale: loc });
-  return s.charAt(0).toUpperCase() + s.slice(1);
+  return capitalise(format(date, "EEEE d.M.yyyy", { locale: loc }));
+}
+
+// A chart day in full: "Saturday, 19.12.2026". cccc is the bare weekday; EEEE is "lauantaina".
+export function longDate(dateStr: string, locale: string = "en"): string {
+  return capitalise(format(parseISO(dateStr), "cccc, d.M.yyyy", { locale: localeMap[locale] || enUS }));
+}
+
+function capitalise(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 // Written out rather than abbreviated: "2 years 5 months", never "2y 5m".

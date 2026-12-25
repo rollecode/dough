@@ -16,6 +16,7 @@ import { PersonalGreeting } from "@/components/dashboard/personal-greeting";
 import { SpendingFlow } from "@/components/dashboard/spending-flow";
 import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
 import { useDashboardModel } from "@/lib/use-dashboard-model";
+import { localDateIso } from "@/lib/date-utils";
 import { fixedCostMatcher } from "@/lib/fixed-costs";
 import { AddExpenseDialog } from "@/components/shared/add-expense-dialog";
 
@@ -492,6 +493,7 @@ export default function DashboardPage() {
     : 0;
   const spendingData = Array.from({ length: now.getDate() }, (_, i) => ({
     date: `${i + 1}.`,
+    day: localDateIso(new Date(now.getFullYear(), now.getMonth(), i + 1)),
     spent: spendingByDay[i + 1] || (i > 0 ? spendingByDay[i] || 0 : 0),
     ...(totalTargetPerDay > 0 ? { savingsTarget: Math.round(totalTargetPerDay * (i + 1)) } : {}),
   }));

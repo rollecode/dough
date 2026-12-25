@@ -1,6 +1,7 @@
 "use client";
 
 import { Skeleton } from "@/components/ui/skeleton";
+import { longDate } from "@/lib/date-utils";
 import { useLocale } from "@/lib/locale-context";
 import { useDashboardModel } from "@/lib/use-dashboard-model";
 import { useTooltipTrigger } from "@/lib/use-tooltip-trigger";
@@ -40,6 +41,7 @@ export function SpendingFlow() {
   const data = flow.map((d) => ({
     day: d.day,
     label: `${d.day}.`,
+    date: `${model?.month}-${String(d.day).padStart(2, "0")}`,
     actual: d.spent ?? undefined,
     projected: d.projected ?? undefined,
     target: d.target > 0 ? Math.round(d.target) : undefined,
@@ -130,7 +132,7 @@ export function SpendingFlow() {
             <Tooltip
               {...tt.tooltipProps}
               trigger={tooltipTrigger}
-              content={({ active, payload, label }) => {
+              content={({ active, payload }) => {
                 if (!active || !payload?.length) return null;
                 const actual = payload.find((p) => p.dataKey === "actual" || p.dataKey === "projected");
                 const targetEntry = payload.find((p) => p.dataKey === "target");
@@ -144,7 +146,7 @@ export function SpendingFlow() {
 
                 return (
                   <div className="chart-tooltip">
-                    <p className="chart-tooltip-label">{label}</p>
+                    <p className="chart-tooltip-label">{longDate(payload[0].payload.date, locale)}</p>
                     {targetVal > 0 && <p className="chart-tooltip-value" style={{ color: diffColor }}>{diffLabel}</p>}
                     {actual && <p className="chart-tooltip-value" style={{ color: "var(--foreground)" }}>{locale === "fi" ? "Kulut tähän mennessä" : "Spent so far"}: {fmt(spentVal)} €</p>}
                     {targetEntry && <p className="chart-tooltip-value" style={{ color: "var(--positive)" }}>{locale === "fi" ? "Vakaa kulutus olisi" : "Stable spending would be"}: {fmt(targetVal)} €</p>}

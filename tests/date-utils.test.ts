@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveDayInMonth, nextOccurrence } from "@/lib/date-utils";
+import { resolveDayInMonth, nextOccurrence, longDate } from "@/lib/date-utils";
 
 test("resolveDayInMonth clamps past the month end", () => {
   assert.equal(resolveDayInMonth(31, 2026, 5), 30);
@@ -13,4 +13,10 @@ test("nextOccurrence rolls to next month once the day has passed", () => {
   assert.deepEqual(nextOccurrence(10, new Date(2026, 8, 21)), new Date(2026, 9, 10));
   assert.deepEqual(nextOccurrence(25, new Date(2026, 8, 21)), new Date(2026, 8, 25));
   assert.deepEqual(nextOccurrence(31, new Date(2026, 0, 31)), new Date(2026, 0, 31));
+});
+
+test("longDate names the weekday before the date", () => {
+  assert.equal(longDate("2026-12-19", "fi"), "Lauantai, 19.12.2026");
+  assert.equal(longDate("2026-12-19", "en"), "Saturday, 19.12.2026");
+  assert.equal(longDate("2027-01-04", "fi"), "Maanantai, 4.1.2027");
 });

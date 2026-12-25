@@ -3,6 +3,7 @@
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
 import { ChartContainer } from "@/components/ui/chart-container";
+import { longDate } from "@/lib/date-utils";
 import { useLocale } from "@/lib/locale-context";
 import { useTooltipTrigger } from "@/lib/use-tooltip-trigger";
 import { useTouchTooltip } from "@/components/charts/use-touch-tooltip";
@@ -17,20 +18,20 @@ import {
 } from "recharts";
 
 interface SpendingChartProps {
-  data: { date: string; spent: number; savingsTarget?: number }[];
+  data: { date: string; day: string; spent: number; savingsTarget?: number }[];
 }
 
 export function SpendingChart({ data }: SpendingChartProps) {
-  const { t, fmt, mask } = useLocale();
+  const { t, fmt, mask, locale } = useLocale();
   const tooltipTrigger = useTooltipTrigger();
   const tt = useTouchTooltip(data.length);
 
-  function CustomTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number; dataKey: string }>; label?: string }) {
+  function CustomTooltip({ active, payload }: { active?: boolean; payload?: Array<{ value: number; dataKey: string; payload: { day: string } }> }) {
     if (active && payload && payload.length) {
       const sorted = [...payload].sort((a, b) => (a.dataKey === "spent" ? -1 : 1) - (b.dataKey === "spent" ? -1 : 1));
       return (
         <div className="chart-tooltip">
-          <p className="chart-tooltip-label">{label}</p>
+          <p className="chart-tooltip-label">{longDate(payload[0].payload.day, locale)}</p>
           {sorted.map((entry, index) => (
             <p key={index} className="chart-tooltip-value">
               <span style={{ color: entry.dataKey === "spent" ? "var(--primary)" : "var(--positive)" }}>
