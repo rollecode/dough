@@ -254,7 +254,7 @@ export default function SubscriptionsPage() {
             <div
               key={sub.id}
               className={`subscription-card ${!sub.is_active ? "is-inactive" : ""}`}
-              style={{ backgroundColor: sub.brand_color + "1a", borderColor: sub.brand_color + "33" }}
+              style={{ "--brand": sub.brand_color } as React.CSSProperties}
               onClick={() => { setEditTarget(sub); setEditInterval(sub.interval_months || 1); setEditOpen(true); }}
             >
               <div className="subscription-card-header">

@@ -78,7 +78,7 @@
 :root.dark .category-breakdown-legend { max-width: none; flex: 1; gap: 0.75rem; }
 :root.dark :is(.category-breakdown-legend-text, .category-breakdown-legend-amount) { font-size: 1.0625rem; }
 :root.dark .category-breakdown-donut-total { font-size: 1.625rem; }
-:root.dark .subscription-card { background: var(--card) !important; border: 0; padding: 1rem var(--card-pad); }
+:root.dark .subscription-card { background: color-mix(in oklab, var(--brand) 24%, var(--card)); border: 0; padding: 1rem var(--card-pad); }
 :root.dark .subscription-brand-icon { width: 2.75rem; height: 2.75rem; border-radius: var(--r-icon); }
 :root.dark .debt-breakdown-tile { background: var(--field); border-radius: var(--r-field); }
 :root.dark .ai-summary-card { overflow: visible; }
