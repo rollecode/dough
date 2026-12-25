@@ -87,10 +87,26 @@
 :root.dark .ai-summary-text { font-size: 1.125rem; line-height: 1.55; }
 
 /* Budget */
-:root.dark .budget-topbar { border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--topbar); border-radius: 0; padding: 0.75rem 0; top: 0; margin-top: 0; }
-/* Same wash as the page behind the bar. iOS cannot fix a background, so phones keep the flat colour. */
-@media (min-width: 768px) and (hover: hover) {
-  :root.dark .budget-topbar { background: var(--wash) fixed; }
+@media (min-width: 768px) {
+  :root.dark .budget-topbar { top: 0; margin-top: 0; }
+/* Rows scrolling under the bar blur and fade out, so the bar has no edge of its own. Nothing is
+   drawn until the page scrolls. It ends where the filter buttons start. */
+:root.dark .budget-topbar::before {
+  content: "";
+  position: absolute;
+  inset: -0.5rem -0.5rem calc(-1 * var(--gap));
+  z-index: -1;
+  background: color-mix(in oklab, var(--topbar) 70%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  -webkit-mask-image: linear-gradient(#000 65%, transparent);
+  mask-image: linear-gradient(#000 65%, transparent);
+  pointer-events: none;
+  animation: budget-topbar-in linear both;
+  animation-timeline: scroll(root);
+  animation-range: 0 4rem;
+}
+@keyframes budget-topbar-in { from { opacity: 0; } }
 }
 :root.dark :is(.budget-ready-box, .budget-aom-box) { border-radius: var(--r-field); padding: 0.625rem 1rem; }
 :root.dark .budget-aom-box { background: var(--card); color: var(--foreground); }
