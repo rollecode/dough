@@ -20,23 +20,30 @@ function valueStatus(value: number, budget: number): "good" | "tight" | "danger"
 }
 
 export function PersonalGreeting({ todaySpentPersonal, todaySpentAll, dailyBudget, todayRemaining, suggestedForYou }: PersonalGreetingProps) {
-  const [name, setName] = useState("");
+  // null while the profile loads
+  const [name, setName] = useState<string | null>(null);
   const { locale } = useLocale();
 
   useEffect(() => {
     fetch("/api/profile").then((r) => r.json()).then((data) => {
-      if (data.profile?.display_name) setName(data.profile.display_name);
-    }).catch(() => {});
+      setName(data.profile?.display_name ?? "");
+    }).catch((err) => {
+      console.error("[personal-greeting] Profile load failed:", err);
+      setName("");
+    });
   }, []);
 
-  if (!name) return null;
+  if (name === "") return null;
+
+  const loading = name === null;
+  const shownName = name ?? "Name";
 
   const exceeded = todayRemaining <= 0;
 
   return (
-    <div className="personal-greeting">
-      <p className="personal-greeting-text">
-        {locale === "fi" ? `Hei ${name}! ` : `Hi ${name}! `}
+    <div className="personal-greeting" aria-hidden={loading || undefined}>
+      <p className={`personal-greeting-text ${loading ? "skeleton skeleton-text" : ""}`}>
+        {locale === "fi" ? `Hei ${shownName}! ` : `Hi ${shownName}! `}
         {todaySpentPersonal > 0 ? (
           <>
             {locale === "fi" ? "Olet käyttänyt tänään " : "You spent "}

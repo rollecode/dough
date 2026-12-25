@@ -1,0 +1,52 @@
+/* Module: dashboard-skeleton — the dashboard's shape while it loads */
+
+.dashboard-skeleton-heading {
+  width: 12rem;
+  height: 1.8125rem;
+}
+
+/* The greeting takes 3 lines on a phone and 1 on a desktop */
+.dashboard-skeleton-greeting {
+  max-width: 38rem;
+  height: 5.4375rem;
+}
+
+/* The spending line's own height */
+.dashboard-skeleton-flow {
+  height: 160px;
+  border-radius: 0.75rem;
+}
+
+.dashboard-skeleton-hero {
+  grid-column: 1 / -1;
+  height: 14rem;
+}
+
+.dashboard-skeleton-card {
+  height: 10rem;
+}
+
+@media (min-width: 768px) {
+  .dashboard-skeleton-heading {
+    height: 2.3125rem;
+  }
+
+  .dashboard-skeleton-greeting {
+    height: 1.8125rem;
+  }
+
+  .dashboard-skeleton-hero {
+    grid-column: span 2;
+    height: 10.875rem;
+  }
+
+  .dashboard-skeleton-card {
+    height: 10.875rem;
+  }
+}
+
+/* Real text drawn as a placeholder, so it takes the lines the finished text will take */
+.skeleton-text,
+.skeleton-text * {
+  color: transparent !important;
+}

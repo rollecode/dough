@@ -1,3 +1,7 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // Shown while the locale and settings are still loading. Mirrors the real app shell — sidebar,
@@ -5,6 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 // is recognisable while loading instead of a couple of stray blocks. No text, so no locale is
 // needed and the app never flashes default English.
 export function AppLoading() {
+  const isDashboard = usePathname() === "/dashboard";
+
   return (
     <div className="app-loading-shell" aria-busy="true" aria-label="Loading">
       <aside className="app-loading-sidebar">
@@ -26,7 +32,7 @@ export function AppLoading() {
       </div>
 
       <main className="app-loading-main">
-        <div className="app-loading-page">
+        {isDashboard ? <div className="l-page-container"><DashboardSkeleton /></div> : <div className="l-page-container app-loading-page">
           <Skeleton className="app-loading-heading" />
           <div className="app-loading-grid">
             <Skeleton className="app-loading-card" />
@@ -39,7 +45,7 @@ export function AppLoading() {
             <Skeleton className="app-loading-block" />
           </div>
           <Skeleton className="app-loading-block" />
-        </div>
+        </div>}
       </main>
     </div>
   );

@@ -1,3 +1,10 @@
+### 5.0.1: 2026-12-25
+
+* Fix the dashboard jumping while it loads
+* Show placeholders for the greeting and spending line
+* Keep the AI summary's space reserved between visits
+* Add a version badge to the README
+
 ### 5.0.0: 2026-12-25
 
 * Change the look to near-black purple with quieter accents

@@ -14,6 +14,8 @@ import { AiSummary } from "@/components/dashboard/ai-summary";
 import { EntryReminder } from "@/components/dashboard/entry-reminder";
 import { PersonalGreeting } from "@/components/dashboard/personal-greeting";
 import { SpendingFlow } from "@/components/dashboard/spending-flow";
+import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
+import { useDashboardModel } from "@/lib/use-dashboard-model";
 import { fixedCostMatcher } from "@/lib/fixed-costs";
 import { AddExpenseDialog } from "@/components/shared/add-expense-dialog";
 
@@ -45,25 +47,9 @@ interface IncomeSource {
   is_active: number;
 }
 
-// Coherent loading placeholder: a heading, the metric-card row, and chart blocks, shaped like the
-// real dashboard — shown until data is ready instead of a spinner then a blank screen.
-function DashboardSkeleton() {
-  return (
-    <div className="page-stack">
-      <Skeleton className="app-loading-heading" />
-      <div className="app-loading-grid">
-        <Skeleton className="app-loading-card" />
-        <Skeleton className="app-loading-card" />
-        <Skeleton className="app-loading-card" />
-        <Skeleton className="app-loading-card" />
-      </div>
-      <Skeleton className="app-loading-block" />
-      <Skeleton className="app-loading-block" />
-    </div>
-  );
-}
-
 export default function DashboardPage() {
+  // Asked for here so the line is on its way while the page still shows its skeleton.
+  useDashboardModel();
   const { t, locale } = useLocale();
   const { data, loading, connected, error: ynabError, sync, savingRate, refresh } = useYnab();
   const [incomes, setIncomes] = useState<IncomeSource[]>([]);

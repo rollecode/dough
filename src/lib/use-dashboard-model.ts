@@ -20,8 +20,9 @@ function load(): Promise<DashboardModel | null> {
   return cached;
 }
 
-export function useDashboardModel(): DashboardModel | null {
-  const [model, setModel] = useState<DashboardModel | null>(null);
+// undefined while loading, null when the request failed.
+export function useDashboardModel(): DashboardModel | null | undefined {
+  const [model, setModel] = useState<DashboardModel | null>();
 
   useEffect(() => {
     let alive = true;

@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale } from "@/lib/locale-context";
 import { useDashboardModel } from "@/lib/use-dashboard-model";
 import { useTooltipTrigger } from "@/lib/use-tooltip-trigger";
@@ -102,6 +103,14 @@ export function SpendingFlow() {
   };
 
   const tt = useTouchTooltip(data.length);
+
+  if (model === undefined) {
+    return (
+      <div className="spending-flow">
+        <Skeleton className="dashboard-skeleton-flow" />
+      </div>
+    );
+  }
 
   return (
     <div className={`spending-flow ${daysPassed <= 1 ? "is-first-day" : ""}`}>

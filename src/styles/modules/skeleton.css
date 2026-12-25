@@ -95,7 +95,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: calc(3.5rem + env(safe-area-inset-top, 0px));
+  height: var(--app-topbar-h);
   padding: env(safe-area-inset-top, 0px) 0.5rem 0;
   border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
 }
@@ -125,18 +125,9 @@
 }
 
 .app-loading-page {
-  max-width: 80rem;
-  margin-inline: auto;
-  padding: 1.5rem 0.75rem;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-}
-
-@media (min-width: 768px) {
-  .app-loading-page {
-    padding: 2rem 1.5rem;
-  }
 }
 
 .app-loading-heading {

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { saveSummaryHeight, useSummaryHeight } from "@/lib/summary-height";
 import { Card } from "@/components/ui/card";
 import { RefreshCw, Sparkles, Copy, Check, EyeOff } from "lucide-react";
 import { useLocale } from "@/lib/locale-context";
@@ -32,6 +33,8 @@ export function AiSummary() {
   const [copied, setCopied] = useState(false);
   const [createdAt, setCreatedAt] = useState<string | null>(null);
   const { locale } = useLocale();
+  const reservedHeight = useSummaryHeight();
+  const cardRef = useRef<HTMLDivElement>(null);
 
   const fetchSummary = (refresh = false) => {
     console.info("[ai-summary] Fetching summary, refresh:", refresh);
@@ -56,6 +59,7 @@ export function AiSummary() {
         } else {
           setSummary(null);
           setSummaryId(null);
+          saveSummaryHeight(0);
         }
       })
       .catch((err) => console.error("[ai-summary] Failed:", err))
@@ -68,6 +72,10 @@ export function AiSummary() {
   useEffect(() => {
     fetchSummary();
   }, [locale]);
+
+  useEffect(() => {
+    if (summary && cardRef.current) saveSummaryHeight(cardRef.current.offsetHeight);
+  }, [summary]);
 
   const handleCopy = () => {
     if (!summary) return;
@@ -103,9 +111,10 @@ export function AiSummary() {
   };
 
   if (!loading && !summary && !refreshing) return null;
+  if (!summary && !refreshing && reservedHeight === 0) return null;
 
   return (
-    <Card className="ai-summary-card">
+    <Card ref={cardRef} className="ai-summary-card" style={summary ? undefined : { minHeight: reservedHeight }}>
       <div className="ai-summary-header">
         <div className="ai-summary-icon">
           <Sparkles />
