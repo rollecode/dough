@@ -4,8 +4,8 @@
   "description": "AI-powered personal finance advisor",
   "start_url": "/dashboard",
   "display": "standalone",
-  "background_color": "#0f0a18",
-  "theme_color": "#0f0a18",
+  "background_color": "#060409",
+  "theme_color": "#060409",
   "icons": [
     {
       "src": "/icon-192.png",
