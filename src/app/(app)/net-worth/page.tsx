@@ -40,7 +40,7 @@ function nwColor(value: number): string {
 }
 
 export default function NetWorthPage() {
-  const { t, locale, fmt, mask } = useLocale();
+  const { t, locale, fmt, fmtDate, mask } = useLocale();
   const tooltipTrigger = useTooltipTrigger();
   const { data: ynabData } = useYnab();
   const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
@@ -137,7 +137,7 @@ export default function NetWorthPage() {
   }
   const uniqueSnapshots = [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date));
   const chartData: { date: string; netWorth?: number; forecast?: number }[] = uniqueSnapshots.map((s) => ({
-    date: `${parseInt(s.date.split("-")[2], 10)}.${parseInt(s.date.split("-")[1], 10)}`,
+    date: s.date,
     netWorth: Math.round(s.net_worth),
   }));
 
@@ -155,7 +155,7 @@ export default function NetWorthPage() {
       const forecastDate = new Date(lastDate);
       forecastDate.setDate(forecastDate.getDate() + d);
       chartData.push({
-        date: `${forecastDate.getDate()}.${forecastDate.getMonth() + 1}`,
+        date: localDateIso(forecastDate),
         forecast: Math.round(latest.net_worth + dailyTrend * d),
       });
     }
@@ -246,7 +246,7 @@ export default function NetWorthPage() {
                           const isForecast = !nw;
                           return (
                             <div className="chart-tooltip">
-                              <p className="chart-tooltip-label">{label}</p>
+                              <p className="chart-tooltip-label">{fmtDate(String(label))}</p>
                               <p className="chart-tooltip-value" style={{ color: nwColor(val) }}>
                                 {isForecast ? (locale === "fi" ? "Ennuste: " : "Forecast: ") : ""}
                                 {fmt(val)} €

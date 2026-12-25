@@ -1,3 +1,7 @@
+### 4.8.19: 2026-12-25
+
+* Fix net worth line vanishing around New Year
+
 ### 4.8.18: 2026-12-23
 
 * Fix strangers locking a known browser out of login
