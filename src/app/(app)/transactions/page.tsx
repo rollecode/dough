@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef, Fragment } from "react";
 import { usePathname } from "next/navigation";
+import { MonthNav } from "@/components/shared/month-nav";
+import { thisMonth } from "@/lib/month";
 import { useLocale } from "@/lib/locale-context";
 import { isTransfer, transferCategoryLabel, transferCounterpartName } from "@/lib/transaction-utils";
 import { useYnab, type YnabTransaction } from "@/lib/ynab-context";
@@ -27,9 +29,7 @@ import {
   RefreshCw,
   Loader2,
   Plus,
-  ChevronLeft,
-  ChevronRight,
-  Users,
+      Users,
 } from "lucide-react";
 import { AddExpenseDialog } from "@/components/shared/add-expense-dialog";
 import { PayeesDialog } from "@/components/shared/payees-dialog";
@@ -45,23 +45,6 @@ export function accountSlug(name: string): string {
   return name.toLowerCase()
     .replace(/ä/g, "a").replace(/ö/g, "o").replace(/å/g, "a")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-}
-
-function thisMonth(): string {
-  const n = new Date();
-  return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}`;
-}
-
-function shiftMonth(month: string, offset: number): string {
-  const [y, m] = month.split("-").map(Number);
-  const d = new Date(y, m - 1 + offset, 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-}
-
-function formatMonth(month: string, locale: string): string {
-  const [y, m] = month.split("-").map(Number);
-  const d = new Date(y, m - 1, 1);
-  return d.toLocaleDateString(locale === "fi" ? "fi" : "en", { month: "long", year: "numeric" });
 }
 
 export default function TransactionsPage() {
@@ -387,20 +370,7 @@ export default function TransactionsPage() {
       </div>
 
       <div className="tx-topbar">
-        <div className="budget-monthnav">
-          <button type="button" className="budget-monthnav-arrow" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month">
-            <ChevronLeft />
-          </button>
-          <span className="budget-monthnav-label">{formatMonth(month, locale)}</span>
-          <button type="button" className="budget-monthnav-arrow" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Next month">
-            <ChevronRight />
-          </button>
-          {month !== thisMonth() && (
-            <button type="button" className="budget-monthnav-today" onClick={() => setMonth(thisMonth())}>
-              {locale === "fi" ? "Tänään" : "Today"}
-            </button>
-          )}
-        </div>
+        <MonthNav month={month} onChange={setMonth} />
         <div className="tx-balance-box">
           <span className={`tx-balance-value ${topBalance < -0.005 ? "is-negative" : topBalance > 0.005 ? "is-positive" : ""}`}><F v={topBalance} s=" €" /></span>
           <span className="tx-balance-label">{topBalanceLabel}</span>

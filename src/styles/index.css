@@ -31,6 +31,7 @@
 @import "./modules/daily-allowance.css";
 @import "./modules/spending-chart.css";
 @import "./modules/spending-flow.css";
+@import "./modules/month-nav.css";
 @import "./modules/dashboard-skeleton.css";
 @import "./modules/category-breakdown.css";
 @import "./modules/cash-flow.css";

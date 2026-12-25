@@ -23,7 +23,7 @@
 :root.dark :is(h1, h2, h3, h4) { font-family: inherit; }
 :root.dark :is(.page-heading, .payoff-title, .metric-card-value, .metric-card-value-3xl, .daily-allowance-hero-value,
   .net-worth-hero-value, .net-worth-card-value, .debt-breakdown-total, .debt-breakdown-month, .category-breakdown-donut-total,
-  .tx-balance-value, .budget-ready-value, .budget-monthnav-label) {
+  .tx-balance-value, .budget-ready-value) {
   font-family: var(--font-display);
   font-weight: 700;
   font-stretch: 125%;

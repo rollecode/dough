@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef, Fragment } from "react";
 import { usePathname } from "next/navigation";
+import { MonthNav } from "@/components/shared/month-nav";
+import { thisMonth } from "@/lib/month";
 import { useLocale } from "@/lib/locale-context";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,7 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ChevronLeft, ChevronRight, ChevronDown, Loader2, Plus, GripVertical, EyeOff, Eye, ArrowRightLeft, Moon, Trash2, Link2, PieChart } from "lucide-react";
+import { ChevronDown, Loader2, Plus, GripVertical, EyeOff, Eye, ArrowRightLeft, Moon, Trash2, Link2, PieChart } from "lucide-react";
 import { F } from "@/components/ui/f";
 import { getBrandConfig, BrandIcon } from "@/lib/brands";
 import {
@@ -88,23 +90,6 @@ function evalExpression(input: string): number | null {
   } catch {
     return null;
   }
-}
-
-function thisMonth(): string {
-  const n = new Date();
-  return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}`;
-}
-
-function shiftMonth(month: string, offset: number): string {
-  const [y, m] = month.split("-").map(Number);
-  const d = new Date(y, m - 1 + offset, 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-}
-
-function formatMonth(month: string, locale: string): string {
-  const [y, m] = month.split("-").map(Number);
-  const d = new Date(y, m - 1, 1);
-  return d.toLocaleDateString(locale === "fi" ? "fi" : "en", { month: "long", year: "numeric" });
 }
 
 // Half a display step: a value within this of zero rounds to "0", so it should read as
@@ -817,20 +802,7 @@ export default function BudgetPage() {
             <span>{locale === "fi" ? "Päivitetään…" : "Updating…"}</span>
           </div>
         )}
-        <div className="budget-monthnav">
-          <button type="button" className="budget-monthnav-arrow" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month">
-            <ChevronLeft />
-          </button>
-          <span className="budget-monthnav-label">{formatMonth(month, locale)}</span>
-          <button type="button" className="budget-monthnav-arrow" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Next month">
-            <ChevronRight />
-          </button>
-          {month !== thisMonth() && (
-            <button type="button" className="budget-monthnav-today" onClick={() => setMonth(thisMonth())}>
-              {locale === "fi" ? "Tänään" : "Today"}
-            </button>
-          )}
-        </div>
+        <MonthNav month={month} onChange={setMonth} />
         {(() => {
           const rta = data?.readyToAssign || 0;
           // Classify from the value as it is actually shown (same toFixed rounding as <F/>), so the
