@@ -48,6 +48,8 @@
 :root.dark .personal-greeting { margin-top: 0; padding: 0; }
 :root.dark .personal-greeting-text { font-size: 1.25rem; line-height: 1.45; font-weight: 500; color: var(--foreground); }
 :root.dark .personal-greeting-value { color: var(--foreground); }
+/* Numbers inside running text */
+:root.dark :is(.text-number, .personal-greeting-text span, .daily-allowance-hero-note span) { font-weight: 600; }
 :root.dark .daily-allowance-hero-note { font-size: 1.125rem; line-height: 1.5; font-weight: 400; color: var(--foreground); margin-top: 0.75rem; max-width: 38rem; }
 :root.dark :is(.list-item-meta, .metric-card-label, .net-worth-card-label, .daily-allowance-hero-label) { font-weight: 500; line-height: 1.4; letter-spacing: 0; }
 :root.dark .app-version { opacity: 1; font-weight: 500; font-size: 1rem; }

@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { ArrowDown, ArrowUp, CalendarClock, Wallet, Info } from "lucide-react";
 import { useLocale } from "@/lib/locale-context";
 import { F } from "@/components/ui/f";
+import { NumberText } from "@/components/ui/number-text";
 import { SavingsStreak } from "./savings-streak";
 
 interface DailyAllowanceProps {
@@ -123,9 +124,9 @@ export function DailyAllowance({
                   const range = startMonth === endMonth
                     ? `${startDay}.${startMonth}.\u2013${endDay}.${endMonth}.`
                     : `${startDay}.${startMonth}.\u2013${endDay}.${endMonth}.`;
-                  return locale === "fi"
+                  return <NumberText>{locale === "fi"
                     ? `Saldo: ${fmt(availableBalance)} €. Jakso: ${range} (${budgetBreakdown.days} pv). Pakolliset velvoitteet: ${fmt(budgetBreakdown.obligations)} €. Säästötavoite: ${fmt(budgetBreakdown.savingGoalDeducted)} €. Laskuja, velkoja ja tilauksia tulossa: ${fmt(upcomingBills)} €. Jos maksat kaikki, päiväbudjetti olisi ${fmt(budgetWithBills)} €/pv.`
-                    : `Balance: ${fmt(availableBalance)} €. Window: ${range} (${budgetBreakdown.days}d). Must-pay: ${fmt(budgetBreakdown.obligations)} €. Savings: ${fmt(budgetBreakdown.savingGoalDeducted)} €. Bills, debts and subscriptions upcoming: ${fmt(upcomingBills)} €. If all paid, budget would be ${fmt(budgetWithBills)} €/day.`;
+                    : `Balance: ${fmt(availableBalance)} €. Window: ${range} (${budgetBreakdown.days}d). Must-pay: ${fmt(budgetBreakdown.obligations)} €. Savings: ${fmt(budgetBreakdown.savingGoalDeducted)} €. Bills, debts and subscriptions upcoming: ${fmt(upcomingBills)} €. If all paid, budget would be ${fmt(budgetWithBills)} €/day.`}</NumberText>;
                 })() : (locale === "fi" ? "Päiväbudjetti lasketaan jakamalla käytettävissä oleva raha tulojen välisiin jaksoihin" : "Daily budget calculated by splitting available money between income segments")}
               </span>
             </span>
@@ -161,7 +162,7 @@ export function DailyAllowance({
                 {". "}
                 {locale === "fi" ? "Jos et käytä rahaa enää tänään, huomenna voit käyttää max " : "If you stop spending today, tomorrow you can spend max "}
                 <span className={tomorrowStatus}><F v={tomorrowBudget} s={` ${currency}`} /></span>
-                {daysUntilIncome > 0 && `. ${incomeCountdown}.`}
+                {daysUntilIncome > 0 && <NumberText>{`. ${incomeCountdown}.`}</NumberText>}
               </>
             ) : overspent ? (
               <>
@@ -172,7 +173,7 @@ export function DailyAllowance({
                 {". "}
                 {locale === "fi" ? "Jos et käytä rahaa enää tänään, huomenna voit käyttää max " : "If you stop spending today, tomorrow you can spend max "}
                 <span className={tomorrowStatus}><F v={tomorrowBudget} s={` ${currency}`} /></span>
-                {daysUntilIncome > 0 && `. ${incomeCountdown}.`}
+                {daysUntilIncome > 0 && <NumberText>{`. ${incomeCountdown}.`}</NumberText>}
               </>
             ) : todaySpentAll > 0 ? (
               <>
@@ -181,13 +182,13 @@ export function DailyAllowance({
                 {". "}
                 {locale === "fi" ? "Jos et käytä rahaa enää tänään, huomenna voit käyttää max " : "If you stop spending today, tomorrow you can spend max "}
                 <span className={tomorrowStatus}><F v={tomorrowBudget} s={` ${currency}`} /></span>
-                {daysUntilIncome > 0 ? `. ${incomeCountdown}.` : "."}
+                {daysUntilIncome > 0 ? <NumberText>{`. ${incomeCountdown}.`}</NumberText> : "."}
               </>
             ) : (
               <>
                 {locale === "fi" ? "Jos et käytä rahaa enää tänään, huomenna voit käyttää max " : "If you stop spending today, tomorrow you can spend max "}
                 <span className={tomorrowStatus}><F v={tomorrowBudget} s={` ${currency}`} /></span>
-                {daysUntilIncome > 0 ? `. ${incomeCountdown}.` : "."}
+                {daysUntilIncome > 0 ? <NumberText>{`. ${incomeCountdown}.`}</NumberText> : "."}
               </>
             )}
             {!billsDelayNeeded && !overspent && status === "danger" && ` ${t.dashboard.cutNonEssentials}.`}
@@ -217,9 +218,9 @@ export function DailyAllowance({
                   : `your saving goal (${fmt(budgetNotice.savingReserve)} €) is reserved for the period`);
               }
               const joined = reasons.join(locale === "fi" ? " ja " : " and ");
-              return locale === "fi"
+              return <NumberText>{locale === "fi"
                 ? `Budjetti on pieni, koska ${joined}. Nämä varataan saldosta ennen päivittäistä käyttöä.`
-                : `Budget is low because ${joined}. These are reserved from your balance before daily spending.`;
+                : `Budget is low because ${joined}. These are reserved from your balance before daily spending.`}</NumberText>;
             })()}
           </span>
           <Link href={budgetNotice.href} className="budget-notice-btn">

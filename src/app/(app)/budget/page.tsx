@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ChevronDown, Loader2, Plus, GripVertical, EyeOff, Eye, ArrowRightLeft, Moon, Trash2, Link2, PieChart } from "lucide-react";
+import { NumberText } from "@/components/ui/number-text";
 import { F } from "@/components/ui/f";
 import { getBrandConfig, BrandIcon } from "@/lib/brands";
 import {
@@ -1528,7 +1529,7 @@ export default function BudgetPage() {
                           <>
                             {c.available > eps && (
                               <>
-                                <span className="insp-delete-note">{locale === "fi" ? `Kategoriassa on ${fmt(c.available)} €. Mihin se siirretään?` : `This category holds ${fmt(c.available)} €. Move it where?`}</span>
+                                <span className="insp-delete-note"><NumberText>{locale === "fi" ? `Kategoriassa on ${fmt(c.available)} €. Mihin se siirretään?` : `This category holds ${fmt(c.available)} €. Move it where?`}</NumberText></span>
                                 <Select items={{ rta: locale === "fi" ? "Budjetoimatta" : "Ready to Assign", ...Object.fromEntries((data?.categories || []).filter((o) => o.is_active && o.id !== c.id).map((o) => [String(o.id), o.name])) }} value={deleteDest} onValueChange={(v) => v && setDeleteDest(v)}>
                                   <SelectTrigger className="insp-move-select"><SelectValue /></SelectTrigger>
                                   <SelectContent>
@@ -1542,7 +1543,7 @@ export default function BudgetPage() {
                             )}
                             {c.available < -eps && (
                               <>
-                                <span className="insp-delete-note">{locale === "fi" ? `Kategoria on ylitetty ${fmt(Math.abs(c.available))} €. Mistä kate otetaan?` : `Overspent by ${fmt(Math.abs(c.available))} €. Cover it from where?`}</span>
+                                <span className="insp-delete-note"><NumberText>{locale === "fi" ? `Kategoria on ylitetty ${fmt(Math.abs(c.available))} €. Mistä kate otetaan?` : `Overspent by ${fmt(Math.abs(c.available))} €. Cover it from where?`}</NumberText></span>
                                 <Select value={deleteDest === "rta" ? "" : deleteDest} onValueChange={(v) => v && setDeleteDest(v)}>
                                   <SelectTrigger className="insp-move-select"><SelectValue placeholder={locale === "fi" ? "Valitse kategoria" : "Pick a category"} /></SelectTrigger>
                                   <SelectContent>

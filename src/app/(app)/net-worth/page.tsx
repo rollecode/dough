@@ -22,6 +22,7 @@ import {
 } from "recharts";
 import { ChartContainer } from "@/components/ui/chart-container";
 import { RefreshCw, TrendingUp, TrendingDown, Wallet, Loader2, LineChart } from "lucide-react";
+import { NumberText } from "@/components/ui/number-text";
 import { F } from "@/components/ui/f";
 import { SignedLine } from "@/components/charts/signed-line";
 
@@ -189,7 +190,7 @@ export default function NetWorthPage() {
                   <span style={{ color: changeAmount > 0 ? "var(--positive)" : "var(--negative)" }}>
                     {changeAmount > 0 ? "+" : ""}<F v={changeAmount} s=" €" />
                   </span>
-                  {locale === "fi" ? ` edellisten ${changeDays} päivän aikana.` : ` over the past ${changeDays} days.`}
+                  <NumberText>{locale === "fi" ? ` edellisten ${changeDays} päivän aikana.` : ` over the past ${changeDays} days.`}</NumberText>
                 </>
               ) : changeAmount === 0 && changeDays > 0 ? (
                 <>{locale === "fi" ? "Varallisuus pysynyt samana." : "Net worth stayed the same."}</>
