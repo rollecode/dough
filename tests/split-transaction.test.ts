@@ -124,3 +124,30 @@ test("saving a split purchase as one row merges its parts", async () => {
   assert.deepEqual(parts(account), [["Food", -40]]);
   assert.equal(balance(account), 960);
 });
+
+test("a part's id stands for its purchase, and new parts never reuse a taken id", () => {
+  const { id, account } = purchase(40);
+  splitTransaction(1, id, lines(["Food", 25], ["Gifts", 15]));
+  const part = `split_${id}_1`;
+  assert.equal("error" in splitTransaction(1, part, lines(["Gifts", 10], ["Home", 5])), true);
+  splitTransaction(1, part, lines(["Food", 20], ["Gifts", 20]));
+  assert.deepEqual(parts(account), [["Food", -20], ["Gifts", -20]]);
+
+  // Data from before this fix: the part has become a purchase of its own.
+  db.prepare("UPDATE transactions SET split_group = ynab_id WHERE ynab_id = ?").run(part);
+  splitTransaction(1, id, lines(["Food", 5], ["Gifts", 15]));
+  assert.deepEqual(parts(account), [["Food", -5], ["Gifts", -20], ["Gifts", -15]]);
+  assert.equal(balance(account), 960);
+});
+
+test("a part's own amount can change, and deleting it deletes the purchase", () => {
+  const { id, account } = purchase(40);
+  splitTransaction(1, id, lines(["Food", 25], ["Gifts", 15]));
+  const part = `split_${id}_1`;
+  updateLocalTransaction(1, { transaction_id: part, amount: 20, category: "Gifts" });
+  assert.deepEqual(parts(account), [["Food", -25], ["Gifts", -20]]);
+  assert.equal(balance(account), 955);
+  deleteLocalTransaction(1, part);
+  assert.deepEqual(parts(account), []);
+  assert.equal(balance(account), 1000);
+});

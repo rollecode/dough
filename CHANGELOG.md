@@ -4,6 +4,7 @@
 * Fix split loan payments counting twice on the loan
 * Fix removing a split leaving its parts behind
 * Fix transfers changing or going on one account only
+* Fix splitting a part breaking up its purchase
 
 ### 5.1.1: 2026-12-26
 

@@ -68,8 +68,13 @@ export function splitTransaction(userId: number, transactionId: string, splits: 
       "INSERT INTO transactions (user_id, ynab_id, date, amount, payee, category, memo, account_id, approved, cleared, split_group) " +
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'cleared', ?)"
     );
-    const partIds = lines.slice(1).map((line, i) => {
-      const partId = `split_${id}_${i + 1}`;
+    const taken = db.prepare("SELECT 1 FROM transactions WHERE ynab_id = ?");
+    let n = 0;
+    const partIds = lines.slice(1).map((line) => {
+      do {
+        n++;
+      } while (taken.get(`split_${id}_${n}`));
+      const partId = `split_${id}_${n}`;
       insert.run(userId, partId, parent.date, amountOf(line), parent.payee, line.category, parent.memo || "", parent.account_id || "", id);
       return partId;
     });
