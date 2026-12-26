@@ -558,6 +558,17 @@ function initializeDb(db: Database.Database) {
     console.info("[db] Adding contributed column to investment_overrides");
     db.exec("ALTER TABLE investment_overrides ADD COLUMN contributed REAL");
   }
+  // The day `contributed` was entered (payments up to it are part of it) and the money told with
+  // "Added now" whose payment has not arrived yet. See late-contributions.
+  if (!investCols.some((c) => c.name === "contributed_since")) {
+    console.info("[db] Adding contributed_since and added_ahead columns to investment_overrides");
+    db.exec("ALTER TABLE investment_overrides ADD COLUMN contributed_since TEXT NOT NULL DEFAULT ''");
+    db.exec("ALTER TABLE investment_overrides ADD COLUMN added_ahead REAL NOT NULL DEFAULT 0");
+    db.exec("UPDATE investment_overrides SET contributed_since = date('now', 'localtime') WHERE contributed IS NOT NULL");
+  }
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS late_contributions (source_id TEXT PRIMARY KEY, account_id TEXT NOT NULL, amount REAL NOT NULL, counted REAL NOT NULL)"
+  );
 
   // Migrate transactions to shared (one copy per ynab_id, no user_id in unique constraint)
   const hasOldIndex = db.prepare("SELECT name FROM sqlite_master WHERE type='index' AND name='idx_transactions_user_ynab'").get();

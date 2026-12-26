@@ -34,7 +34,8 @@ export function updateInvestment(p: InvestmentUpdate, userId: number): { ok: tru
 
   const added = parseFloat(String(p.added ?? 0)) || 0;
   let contributed: number;
-  if (p.init_contributed !== undefined && p.init_contributed !== null && p.init_contributed !== "") {
+  const entered = p.init_contributed !== undefined && p.init_contributed !== null && p.init_contributed !== "";
+  if (entered) {
     contributed = round(parseFloat(String(p.init_contributed)) || 0);
   } else {
     const baseline = prev?.contributed != null ? prev.contributed : oldBalance;
@@ -48,6 +49,12 @@ export function updateInvestment(p: InvestmentUpdate, userId: number): { ok: tru
         "ON CONFLICT(ynab_account_id) DO UPDATE SET monthly_contribution = excluded.monthly_contribution, expected_return = excluded.expected_return, notes = excluded.notes, ticker = excluded.ticker, contributed = excluded.contributed, updated_at = datetime('now')"
     // Only the fields sent change; the rest keep what they were.
     ).run(id, p.monthly_contribution ?? prev?.monthly_contribution ?? 0, p.expected_return ?? prev?.expected_return ?? 7, p.notes ?? prev?.notes ?? "", p.ticker ?? prev?.ticker ?? "", contributed);
+    if (entered || prev?.contributed == null) {
+      restartLateContributions(db, id);
+    }
+    if (hasValue && added > 0) {
+      db.prepare("UPDATE investment_overrides SET added_ahead = ? WHERE ynab_account_id = ?").run(added, id);
+    }
 
     const totals = db.prepare(
       "SELECT COALESCE(SUM(a.balance), 0) AS value, COALESCE(SUM(COALESCE(o.contributed, a.balance)), 0) AS invested " +

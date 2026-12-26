@@ -108,3 +108,40 @@ test("an adjustment imported from YNAB also dates the balance", () => {
   createLocalTransaction(1, { account_id: "chk", amount: 30, date: "2030-12-31", payee_name: "Lender", category: "Car loan payment" });
   assert.equal(balance("loan"), before);
 });
+
+test("a contribution the bank delivers after the value was updated still counts as put in", () => {
+  addAccount("late", "Late fund", "otherAsset", 1000);
+  db.prepare("INSERT INTO categories (name, group_name, investment_account_id) VALUES ('Late saving', 'Savings', 'late')").run();
+  updateInvestment({ ynab_account_id: "late", init_contributed: 1000 }, 1);
+  db.prepare("UPDATE investment_overrides SET contributed_since = date('now', '-30 days') WHERE ynab_account_id = 'late'").run();
+  const putIn = () => db.prepare("SELECT contributed FROM investment_overrides WHERE ynab_account_id = 'late'").pluck().get();
+  const daysAgo = (n: number) => db.prepare("SELECT date('now', ?)").pluck().get(`-${n} days`) as string;
+  const pay = (amount: number, days: number) => {
+    const made = createLocalTransaction(1, { account_id: "chk", amount, date: daysAgo(days), payee_name: "Broker", category: "Late saving" });
+    assert.ok("id" in made);
+    return made.id;
+  };
+
+  updateInvestment({ ynab_account_id: "late", value: 1250 }, 1);
+  const paid = pay(200, 3);
+  assert.deepEqual([balance("late"), putIn()], [1250, 1200]);
+  syncLinkedLegs(db, 1);
+  assert.equal(putIn(), 1200);
+  updateLocalTransaction(1, { transaction_id: paid, amount: 150 });
+  assert.equal(putIn(), 1150);
+  deleteLocalTransaction(1, paid);
+  assert.equal(putIn(), 1000);
+
+  // Already told with the value, so the bank's copy adds nothing until it is more than that.
+  updateInvestment({ ynab_account_id: "late", value: 1500, added: 200 }, 1);
+  const told = pay(200, 2);
+  assert.equal(putIn(), 1200);
+  pay(50, 2);
+  assert.equal(putIn(), 1250);
+  deleteLocalTransaction(1, told);
+  assert.equal(putIn(), 1250);
+
+  // What was paid before the money put in was first entered is part of that figure.
+  pay(70, 40);
+  assert.deepEqual([balance("late"), putIn()], [1500, 1250]);
+});

@@ -1,4 +1,5 @@
 import { getDb } from "./db";
+import { setLateContribution } from "./late-contributions";
 import { getBudgetMode, getHouseholdSetting } from "./household";
 
 // A payment filed under a category linked to a debt or investment also moves that account, the way
@@ -62,7 +63,9 @@ export function syncLinkedLeg(db: Db, userId: number, sourceId: string, how: Leg
     && db.prepare("SELECT 1 FROM ynab_accounts WHERE id = ?").get(src.linked) ? src.linked : "";
 
   if (!src || !target) {
-    if (!leg || (src && how === "scan")) return;
+    if (src && how === "scan") return;
+    setLateContribution(db, sourceId, null);
+    if (!leg) return;
     db.prepare("DELETE FROM transactions WHERE ynab_id = ?").run(legId);
     moveBalance(db, leg.account_id, -leg.amount);
     console.info("[linked-payments] Removed leg of", sourceId);
@@ -83,9 +86,14 @@ export function syncLinkedLeg(db: Db, userId: number, sourceId: string, how: Leg
   const since = getHouseholdSetting("linked_payments_since") || "";
   const anchor = lastAnchorDate(db, target);
   if (!booked.has(target) && (src.date < since || (anchor && src.date <= anchor))) {
+    if (src.date >= since) {
+      setLateContribution(db, sourceId, { accountId: target, date: src.date, amount });
+    }
     console.debug("[linked-payments] Payment", sourceId, "predates the account's anchor, no leg");
     return;
   }
+
+  setLateContribution(db, sourceId, null);
 
   // The user may already have entered this payment on the debt by hand: adopt it instead of doubling.
   const manual = db.prepare(
