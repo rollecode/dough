@@ -14,6 +14,7 @@
 * Fix purchases deleted in YNAB staying in earlier months
 * Fix loan payments added on the web not lowering the loan
 * Fix bills staying paid after their payment is deleted
+* Fix saving an account's name writing back an old balance
 
 ### 5.1.1: 2026-12-26
 

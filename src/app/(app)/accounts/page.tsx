@@ -18,6 +18,7 @@ import { Plus, Loader2, GripVertical, Trash2, Sparkles, ArrowRight, ChevronDown 
 import { F } from "@/components/ui/f";
 import { accountSlug } from "@/app/(app)/transactions/page";
 import { SwipeRow } from "@/components/accounts/swipe-row";
+import { parseAmount } from "@/lib/parse-amount";
 
 interface Account {
   id: string;
@@ -105,16 +106,17 @@ export default function AccountsPage() {
     console.info("[accounts] Saved account order");
   };
 
+  const notANumber = locale === "fi" ? "Saldo ei ole luku" : "The balance is not a number";
+
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     const form = addFormRef.current;
     if (!form) return;
     const fd = new FormData(form);
-    const body = {
-      name: fd.get("name") as string,
-      type: fd.get("type") as string,
-      balance: parseFloat(((fd.get("balance") as string) || "0").replace(",", ".")) || 0,
-    };
+    const typed = String(fd.get("balance") || "").trim();
+    const balance = typed ? parseAmount(typed) : 0;
+    if (balance === undefined) { alert(notANumber); return; }
+    const body = { name: fd.get("name") as string, type: fd.get("type") as string, balance };
     try {
       const res = await fetch("/api/accounts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (res.ok) { setAddOpen(false); form.reset(); load(); }
@@ -126,12 +128,12 @@ export default function AccountsPage() {
     e.preventDefault();
     if (!editTarget || !editFormRef.current) return;
     const fd = new FormData(editFormRef.current);
-    const body = {
-      id: editTarget.id,
-      name: fd.get("name") as string,
-      type: fd.get("type") as string,
-      balance: parseFloat(((fd.get("balance") as string) || "0").replace(",", ".")) || 0,
-    };
+    // Saving another field must not write back a balance the bank has moved since the dialog opened.
+    const typed = String(fd.get("balance") || "").trim();
+    const edited = typed !== "" && typed !== String(editTarget.balance);
+    const balance = edited ? parseAmount(typed) : undefined;
+    if (edited && balance === undefined) { alert(notANumber); return; }
+    const body = { id: editTarget.id, name: fd.get("name") as string, type: fd.get("type") as string, balance };
     try {
       await fetch("/api/accounts", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       await fetch("/api/account-notes", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ynab_account_id: editTarget.id, note: editNote }) });
@@ -142,13 +144,15 @@ export default function AccountsPage() {
 
   const runReconcile = async () => {
     if (!editTarget || !trueBalance.trim()) return;
+    const bal = parseAmount(trueBalance);
+    if (bal === undefined) { alert(notANumber); return; }
     setReconciling(true);
     setReconcile(null);
     try {
       const res = await fetch("/api/accounts/reconcile", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ account_id: editTarget.id, true_balance: trueBalance, locale }),
+        body: JSON.stringify({ account_id: editTarget.id, true_balance: bal, locale }),
       });
       const d = await res.json();
       if (!d.error) setReconcile({ diff: d.diff, explanation: d.explanation || "", suspects: d.suspects || [] });
@@ -185,8 +189,8 @@ export default function AccountsPage() {
   // than a duplicate transaction to delete (deleting suspects can't close a drift).
   const applyTrueBalance = async () => {
     if (!editTarget) return;
-    const bal = parseFloat(trueBalance.replace(",", "."));
-    if (!isFinite(bal)) return;
+    const bal = parseAmount(trueBalance);
+    if (bal === undefined) { alert(notANumber); return; }
     try {
       const res = await fetch("/api/accounts", {
         method: "PUT",

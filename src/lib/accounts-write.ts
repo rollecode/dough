@@ -54,11 +54,14 @@ export interface AccountUpdate {
   sort_order?: number | string;
 }
 
-export function updateAccount(userId: number, p: AccountUpdate): { found: boolean } {
+export function updateAccount(userId: number, p: AccountUpdate): { found: boolean; error?: string } {
   if (!p.id) return { found: false };
   const db = getDb();
   const exists = db.prepare("SELECT balance FROM ynab_accounts WHERE id = ?").get(p.id) as { balance: number } | undefined;
   if (!exists) return { found: false };
+  if (p.balance !== undefined && (p.balance === null || p.balance === "" || !isFinite(Number(p.balance)))) {
+    return { found: true, error: "balance must be a number" };
+  }
 
   const updates: string[] = [];
   const values: (string | number)[] = [];
