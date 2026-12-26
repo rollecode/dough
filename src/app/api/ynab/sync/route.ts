@@ -1,4 +1,5 @@
 import { ynabToken } from "@/lib/ynab/oauth";
+import { deleteRemoved, FROM_YNAB_SQL } from "@/lib/ynab/removed";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getYnabToken, getYnabBudgetId, setHouseholdSetting, getBudgetMode } from "@/lib/household";
@@ -178,11 +179,11 @@ export async function POST(request: Request) {
 
     // Full-history import: on the first sync pull every month YNAB has so years of budget
     // progress can be compared, then fall back to a recent window since older months never
-    // change. Coverage is judged by the earliest non-Synci/non-split transaction already local.
+    // change. Coverage is judged by the earliest transaction from YNAB already local.
     const months = await getBudgetMonths(budgetId, token);
     const firstMonth = months.length ? months[0].month : sinceDate;
     const earliestLocal = (getCoverageDb()
-      .prepare("SELECT MIN(date) AS d FROM transactions WHERE ynab_id NOT LIKE 'synci_%' AND ynab_id NOT LIKE 'split_%'")
+      .prepare(`SELECT MIN(date) AS d FROM transactions WHERE ${FROM_YNAB_SQL}`)
       .get() as { d: string | null }).d;
     const tenBack = new Date(now.getFullYear(), now.getMonth() - 9, 1);
     const incrementalSince = `${tenBack.getFullYear()}-${String(tenBack.getMonth() + 1).padStart(2, "0")}-01`;
@@ -343,17 +344,7 @@ export async function POST(request: Request) {
       txBatch();
 
       // Delete local transactions that were removed from YNAB (all users, current month)
-      const ynabIds = new Set(heatmapTransactions.map((t: any) => t.id));
-      const localTx = pdb.prepare(
-        "SELECT DISTINCT ynab_id FROM transactions WHERE date >= ? AND ynab_id NOT LIKE 'synci_%' AND ynab_id NOT LIKE 'split_%'"
-      ).all(sinceDate) as { ynab_id: string }[];
-      let deleted = 0;
-      for (const lt of localTx) {
-        if (!ynabIds.has(lt.ynab_id)) {
-          pdb.prepare("DELETE FROM transactions WHERE ynab_id = ?").run(lt.ynab_id);
-          deleted++;
-        }
-      }
+      const deleted = deleteRemoved(pdb, sinceDate, new Set(heatmapTransactions.map((t: any) => t.id)));
       if (deleted > 0) console.info("[api/ynab/sync] Deleted", deleted, "removed transactions");
       console.info("[api/ynab/sync] Persisted", heatmapTransactions.length, "transactions since", historySince);
 

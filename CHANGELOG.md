@@ -10,6 +10,7 @@
 * Fix bank import mistaking split parts for whole purchases
 * Fix bank import skipping purchases of equal amount
 * Fix bank sync undoing a corrected transfer
+* Fix YNAB sync deleting entries made in Dough
 
 ### 5.1.1: 2026-12-26
 
