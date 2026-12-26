@@ -343,8 +343,8 @@ export async function POST(request: Request) {
       });
       txBatch();
 
-      // Delete local transactions that were removed from YNAB (all users, current month)
-      const deleted = deleteRemoved(pdb, sinceDate, new Set(heatmapTransactions.map((t: any) => t.id)));
+      // Delete local transactions that were removed from YNAB (all users, the fetched months)
+      const deleted = deleteRemoved(pdb, historySince, new Set(heatmapTransactions.map((t: any) => t.id)));
       if (deleted > 0) console.info("[api/ynab/sync] Deleted", deleted, "removed transactions");
       console.info("[api/ynab/sync] Persisted", heatmapTransactions.length, "transactions since", historySince);
 

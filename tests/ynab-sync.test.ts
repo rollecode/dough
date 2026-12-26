@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { getDb } from "@/lib/db";
 import { setHouseholdSetting } from "@/lib/household";
 import { localDateIso } from "@/lib/date-utils";
+import { splitTransaction } from "@/lib/split-transaction";
 import { POST } from "@/app/api/ynab/sync/route";
 
 const db = getDb();
@@ -63,4 +64,14 @@ test("the sync keeps the rows Dough made itself", async () => {
   transactions = [transaction("kept", today, -10)];
   await sync();
   assert.deepEqual(ids(), ["kept", ...own]);
+});
+
+test("a purchase deleted in YNAB goes with its parts, also from last month", async () => {
+  transactions = [transaction("old", `${lastMonth}-05`, -40), transaction("kept", `${lastMonth}-06`, -10)];
+  await sync();
+  splitTransaction(1, "old", [{ category: "Food", amount: 25 }, { category: "Gifts", amount: 15 }]);
+  splitTransaction(1, "kept", [{ category: "Food", amount: 6 }, { category: "Gifts", amount: 4 }]);
+  transactions.shift();
+  await sync();
+  assert.deepEqual(ids(), ["kept", "split_kept_1"]);
 });
