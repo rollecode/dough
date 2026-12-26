@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback } from "react";
 import { useEvent } from "@/lib/use-events";
 import { useLocale } from "@/lib/locale-context";
 import { isTransfer } from "@/lib/transaction-utils";
-import { calculateDailyBudget } from "@/lib/daily-budget";
 import { billDueInMonth } from "@/lib/bills";
 import { useYnab } from "@/lib/ynab-context";
 import dynamic from "next/dynamic";
@@ -49,8 +48,8 @@ interface IncomeSource {
 }
 
 export default function DashboardPage() {
-  // Asked for here so the line is on its way while the page still shows its skeleton.
-  useDashboardModel();
+  // The daily budget and today's figures, the ones the app and Dougie read.
+  const model = useDashboardModel();
   const { t, locale } = useLocale();
   const { data, loading, connected, error: ynabError, sync, savingRate, refresh } = useYnab();
   const [incomes, setIncomes] = useState<IncomeSource[]>([]);
@@ -62,18 +61,8 @@ export default function DashboardPage() {
   const [bills, setBills] = useState<{ id: number; name: string; amount: number; due_day: number; is_active: number; is_paid: boolean; cadence?: string; due_month?: number | null; is_priority?: number }[]>([]);
   const [investmentMonthly, setInvestmentMonthly] = useState(0);
   const [debtMonthly, setDebtMonthly] = useState(0);
-  const [debtItems, setDebtItems] = useState<{ amount: number; dueDay: number; isPriority?: boolean; name?: string }[]>([]);
-  const [linkedAccountIds, setLinkedAccountIds] = useState<string[]>([]);
   const [excludedAccountIds, setExcludedAccountIds] = useState<string[]>([]);
-  const [budgetIncludeBills, setBudgetIncludeBills] = useState<boolean | "auto">("auto");
-  const [reserveNextMonthSaving, setReserveNextMonthSaving] = useState(false);
-  const [lastReservationMonth, setLastReservationMonth] = useState<string>("");
-  const [goodMonthLevel, setGoodMonthLevel] = useState(0);
-  const [dailyCap, setDailyCap] = useState(0);
-  const [heldBackThisMonth, setHeldBackThisMonth] = useState(0);
-  const [thresholds, setThresholds] = useState({ tight: 20, normal: 30, good: 50 });
   const [householdSize, setHouseholdSize] = useState(1);
-  const [personalBudgetShare, setPersonalBudgetShare] = useState(0);
   const [monthlyHistory, setMonthlyHistory] = useState<{ month: string; income: number; expenses: number; categories_json?: string }[]>([]);
   const [lastYnabSync, setLastYnabSync] = useState<string | null>(null);
   const [sideDataLoaded, setSideDataLoaded] = useState(false);
@@ -88,34 +77,17 @@ export default function DashboardPage() {
       safeFetch("/api/income"),
       safeFetch("/api/matches"),
       safeFetch("/api/bills"),
-      safeFetch("/api/profile"),
       safeFetch("/api/household"),
       safeFetch("/api/investments"),
       safeFetch("/api/debts"),
       safeFetch("/api/monthly-history"),
       safeFetch("/api/subscriptions"),
-    ]).then(([incomeData, matchData, billsData, profileData, householdData, investmentData, debtData, historyData, subsData]) => {
-      if (profileData.linkedAccountIds) setLinkedAccountIds(profileData.linkedAccountIds);
-      if (profileData.profile?.budget_share) setPersonalBudgetShare(profileData.profile.budget_share);
+    ]).then(([incomeData, matchData, billsData, householdData, investmentData, debtData, historyData, subsData]) => {
       if (householdData.settings?.last_ynab_sync) setLastYnabSync(householdData.settings.last_ynab_sync);
       if (householdData.settings?.household_size) setHouseholdSize(parseInt(householdData.settings.household_size, 10) || 1);
       if (householdData.settings?.budget_excluded_accounts) {
         try { setExcludedAccountIds(JSON.parse(householdData.settings.budget_excluded_accounts)); } catch {}
       }
-      if (householdData.settings?.budget_include_bills !== undefined) {
-        const v = householdData.settings.budget_include_bills;
-        setBudgetIncludeBills(v === "auto" ? "auto" : v === "1");
-      }
-      if (householdData.settings?.reserve_next_month_saving === "1") setReserveNextMonthSaving(true);
-      if (householdData.settings?.last_reservation_month) setLastReservationMonth(householdData.settings.last_reservation_month);
-      setGoodMonthLevel(householdData.settings?.good_month_saving === "1" ? Number(householdData.settings?.good_month_level) || 0 : 0);
-      setDailyCap(householdData.settings?.daily_cap_enabled === "1" ? Number(householdData.settings?.daily_cap) || 0 : 0);
-      setHeldBackThisMonth(Number(householdData.settings?.held_back_this_month) || 0);
-      setThresholds({
-        tight: parseInt(householdData.settings?.budget_threshold_tight) || 20,
-        normal: parseInt(householdData.settings?.budget_threshold_normal) || 30,
-        good: parseInt(householdData.settings?.budget_threshold_good) || 50,
-      });
       if (incomeData.incomes) setIncomes(incomeData.incomes);
       // Merge subscriptions into bills for unified calculations
       const allBills = [...(billsData.bills || [])];
@@ -132,14 +104,9 @@ export default function DashboardPage() {
       }
       if (debtData.debts) {
         const totalDebtPayments = debtData.debts
+          .filter((d: { balance: number }) => d.balance > 0)
           .reduce((s: number, d: { minimumPayment: number; monthlyTarget: number }) => s + (d.minimumPayment || d.monthlyTarget || 0), 0);
         setDebtMonthly(totalDebtPayments);
-        setDebtItems(debtData.debts.map((d: { name: string; minimumPayment: number; monthlyTarget: number; dueDay: number; isPriority: number }) => ({
-          amount: d.minimumPayment || d.monthlyTarget || 0,
-          dueDay: d.dueDay || 0,
-          isPriority: !!d.isPriority,
-          name: d.name,
-        })));
       }
       if (matchData.monthlyMatches) {
         const incIds = new Set<number>();
@@ -157,30 +124,6 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => { loadSideData(); }, [loadSideData]);
-
-  // Persist next-month saving reservation marker when conditions are met
-  useEffect(() => {
-    if (!reserveNextMonthSaving || !sideDataLoaded || incomes.length === 0) return;
-    const now = new Date();
-    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-    const today = now.getDate();
-    const resolveDay = (day: number) => day === 0 ? daysInMonth : Math.min(day, daysInMonth);
-    const nextMonthYM = (() => {
-      const d = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-    })();
-    const largest = [...incomes].filter((i) => i.is_active).sort((a, b) => b.amount - a.amount)[0];
-    if (!largest) return;
-    const largestDay = resolveDay(largest.expected_day);
-    const isAtMonthEnd = largestDay >= daysInMonth - 2;
-    if (isAtMonthEnd && today >= largestDay && lastReservationMonth !== nextMonthYM) {
-      fetch("/api/household", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ last_reservation_month: nextMonthYM }),
-      }).then(() => setLastReservationMonth(nextMonthYM)).catch(() => {});
-    }
-  }, [reserveNextMonthSaving, sideDataLoaded, incomes, lastReservationMonth]);
 
   useEffect(() => {
     fetch("/api/trends").then((r) => r.json()).then((d) => { if (d.trends) setTrendData(d.trends); }).catch(() => {});
@@ -228,7 +171,24 @@ export default function DashboardPage() {
     );
   }
 
-  if (!data || !sideDataLoaded) return <DashboardSkeleton />;
+  if (!data || !sideDataLoaded || model === undefined) return <DashboardSkeleton />;
+
+  if (model === null) {
+    return (
+      <div className="page-stack">
+        <div>
+          <h1 className="page-heading">{t.dashboard.title}</h1>
+          <div className="error-banner">
+            <p className="error-banner-text">{locale === "fi" ? "Päiväbudjettia ei saatu ladattua." : "The daily budget could not be loaded."}</p>
+            <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
+              <RefreshCw className="icon-sm" />
+              {locale === "fi" ? "Yritä uudelleen" : "Retry"}
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // Calculate daily budget from real data
   const now = new Date();
@@ -256,8 +216,6 @@ export default function DashboardPage() {
     .filter((i) => i.is_active && resolveDay(i.expected_day) > today && !matchedIncomeIds.has(i.id))
     .reduce((s, i) => s + i.amount, 0);
 
-  // Today's spending — exclude bill payments (accounted for in daily budget simulation)
-  // Must be calculated BEFORE dailyBudget so we can restore start-of-day balance
   const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const billNames = new Set(bills.map((b) => b.name?.toLowerCase()).filter(Boolean));
   // Build set of debt account names and investment-related categories for exclusion
@@ -267,9 +225,6 @@ export default function DashboardPage() {
       .map((a) => a.name.toLowerCase())
   );
   const isFixedCost = fixedCostMatcher([...billNames], [...debtAccountNames]);
-  const todaySpentAll = data.transactions
-    .filter((t) => t.date === todayStr && t.amount < 0 && !t.excluded && !isTransfer(t.payee, t.category) && !isFixedCost(t.payee, t.category))
-    .reduce((s, t) => s + Math.abs(t.amount), 0);
   // Actual discretionary spend per date. The streak prefers this over daily_budget_history, whose
   // rows are snapshots written while the dashboard happened to be open: open it in the morning,
   // spend in the evening, and the row stays at zero for a day that had spending on it.
@@ -279,128 +234,17 @@ export default function DashboardPage() {
     spentByDate[t.date] = (spentByDate[t.date] ?? 0) + Math.abs(t.amount);
   }
 
-  const todaySpentPersonal = data.transactions
-    .filter((t) => t.date === todayStr && t.amount < 0 && !t.excluded && !isTransfer(t.payee, t.category) && !isFixedCost(t.payee, t.category)
-      && (linkedAccountIds.length === 0 || linkedAccountIds.includes(t.account_id || "")))
-    .reduce((s, t) => s + Math.abs(t.amount), 0);
-
-  // Detect end-of-month payday reservation
-  // When toggle on AND today is at/after the largest income event AND that event is in last 3 days
-  // of the month, reserve a full saving goal as an extra obligation. Persist last_reservation_month
-  // so the next month skips proportional saving (it's already saved).
-  const currentMonthYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  const nextMonthYM = (() => {
-    const d = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-  })();
-  const largestIncome = [...incomes].filter((i) => i.is_active).sort((a, b) => b.amount - a.amount)[0];
-  const largestIncomeDay = largestIncome ? resolveDay(largestIncome.expected_day) : 0;
-  const largestIsAtMonthEnd = largestIncomeDay >= daysInMonth - 2;
-  const shouldReserveNow = reserveNextMonthSaving && largestIsAtMonthEnd && today >= largestIncomeDay && lastReservationMonth !== nextMonthYM;
-  const extraSavingReserve = shouldReserveNow ? savingRate : 0;
-  const skipCurrentMonthSaving = lastReservationMonth === currentMonthYM;
-
-  // Daily budget via segment-based cash flow simulation
-  // Add todaySpentAll back to balance so simulation sees start-of-day balance
-  // This makes today's budget "stick" — overspend/underspend carries to future days
-  // A yearly bill is an obligation only in its due month (current for unpaid/priority lists, next
-  // month for allBills, which the window uses to extend past month-end).
   const curMonth1 = now.getMonth() + 1;
   const nxtMonth1 = (now.getMonth() + 1) % 12 + 1;
-  const budgetParams = {
-    balance: availableBalance + todaySpentAll,
-    savingGoal: savingRate,
-    today,
-    daysInMonth,
-    extraSavingReserve,
-    skipCurrentMonthSaving,
-    goodMonthLevel,
-    dailyCap,
-    heldBackThisMonth,
-    unpaidBills: bills.filter((b) => b.is_active && !b.is_paid && billDueInMonth(b, curMonth1)).map((b) => ({ amount: b.amount, dueDay: b.due_day })),
-    debts: debtItems,
-    unreceivedIncomes: incomes
-      .filter((i) => i.is_active && resolveDay(i.expected_day) > today && !matchedIncomeIds.has(i.id))
-      .map((i) => ({ amount: i.amount, expectedDay: i.expected_day })),
-    allIncomes: incomes.filter((i) => i.is_active).map((i) => ({ amount: i.amount, expectedDay: i.expected_day })),
-    allBills: bills.filter((b) => b.is_active && billDueInMonth(b, nxtMonth1)).map((b) => ({ amount: b.amount, dueDay: b.due_day })),
-    allDebts: debtItems,
-    resolveDay,
+  const { amount: dailyBudget, notice } = model.daily_budget;
+  const budgetNotice = notice && {
+    obligationName: notice.obligation_name,
+    obligationAmount: notice.obligation_amount,
+    savingReserve: notice.saving_reserve,
+    href: notice.link_to === "debt" ? "/debts" : notice.link_to === "bill" ? "/bills" : "/settings",
+    linkTo: notice.link_to,
   };
-  // Calculate with and without bills (priority items always included in both modes)
-  const priorityBills = bills.filter((b) => b.is_active && !b.is_paid && b.is_priority && billDueInMonth(b, curMonth1)).map((b) => ({ amount: b.amount, dueDay: b.due_day }));
-  const priorityDebts = debtItems.filter((d) => d.isPriority);
-  const allPriorityBills = bills.filter((b) => b.is_active && b.is_priority && billDueInMonth(b, nxtMonth1)).map((b) => ({ amount: b.amount, dueDay: b.due_day }));
-  const budgetWithBills = calculateDailyBudget(budgetParams);
-  const budgetWithoutBills = calculateDailyBudget({ ...budgetParams, unpaidBills: priorityBills, debts: priorityDebts, allBills: allPriorityBills, allDebts: priorityDebts });
-
-  // Auto mode: include bills if balance covers them AND budget stays above "normal" threshold
-  let useBills: boolean;
-  if (budgetIncludeBills === "auto") {
-    const totalUnpaidBills = budgetParams.unpaidBills.reduce((s, b) => s + b.amount, 0) + budgetParams.debts.reduce((s, d) => s + d.amount, 0);
-    const canAfford = availableBalance + todaySpentAll > totalUnpaidBills && budgetWithBills.dailyBudget >= thresholds.normal;
-    useBills = canAfford;
-  } else {
-    useBills = budgetIncludeBills === true;
-  }
-
-  const budgetResult = useBills ? budgetWithBills : budgetWithoutBills;
-  const dailyBudget = budgetResult.dailyBudget;
-  const billsDelayNeeded = !useBills && budgetWithBills.dailyBudget < budgetWithoutBills.dailyBudget;
-
-  // Tomorrow's budget: re-run the engine on the money actually left (today's spend
-  // already reduced the balance) as of tomorrow. No spreading of today's costs.
-  // Income that lands tomorrow has, from tomorrow's vantage point, been received, so credit it to
-  // tomorrow's starting balance and drop it from the still-future incomes. Without this, payday eve
-  // showed "tomorrow you can spend max 0" right next to "money arrives tomorrow".
-  const incomeArrivingTomorrow = incomes
-    .filter((i) => i.is_active && resolveDay(i.expected_day) === today + 1 && !matchedIncomeIds.has(i.id))
-    .reduce((s, i) => s + i.amount, 0);
-  const tomorrowParams = {
-    ...budgetParams,
-    balance: availableBalance + incomeArrivingTomorrow,
-    today: today + 1,
-    unreceivedIncomes: budgetParams.unreceivedIncomes.filter((i) => resolveDay(i.expectedDay) > today + 1),
-    heldBackThisMonth: today === daysInMonth ? 0 : heldBackThisMonth + budgetResult.heldBack,
-  };
-  const tomorrowWithBills = calculateDailyBudget(tomorrowParams);
-  const tomorrowWithoutBills = calculateDailyBudget({ ...tomorrowParams, unpaidBills: priorityBills, debts: priorityDebts, allBills: allPriorityBills, allDebts: priorityDebts });
-  const tomorrowBudget = (useBills ? tomorrowWithBills : tomorrowWithoutBills).dailyBudget;
-
-  // Budget-too-low notice: when the daily budget falls under the tight threshold,
-  // surface the dominant reason and link to the page where the user can fix it.
-  const budgetNotice = (() => {
-    if (dailyBudget >= thresholds.tight) return null;
-    const nextIncomeDay = (() => {
-      const next = incomes
-        .filter((i) => i.is_active && resolveDay(i.expected_day) > today && !matchedIncomeIds.has(i.id))
-        .sort((a, b) => resolveDay(a.expected_day) - resolveDay(b.expected_day))[0];
-      return next ? resolveDay(next.expected_day) : daysInMonth;
-    })();
-    // Obligations reserved from current balance because they fall before the next income
-    const preIncome: { name: string; amount: number; type: "bill" | "debt" }[] = [];
-    for (const b of bills.filter((b) => b.is_active && !b.is_paid)) {
-      if (b.due_day > today && b.due_day < nextIncomeDay) preIncome.push({ name: b.name, amount: b.amount, type: "bill" });
-    }
-    for (const d of debtItems) {
-      if (d.dueDay > today && d.dueDay < nextIncomeDay && d.amount > 0) preIncome.push({ name: d.name || "", amount: d.amount, type: "debt" });
-    }
-    const biggest = preIncome.sort((a, b) => b.amount - a.amount)[0];
-    const savingReserve = Math.round(budgetResult.tightestSegment?.savingGoalDeducted ?? 0);
-    // Report all contributing factors; link to the dominant one's settings page
-    const obligationDominant = biggest && biggest.amount >= savingReserve;
-    return {
-      obligationName: biggest?.name ?? "",
-      obligationAmount: biggest ? Math.round(biggest.amount) : 0,
-      savingReserve,
-      href: obligationDominant ? (biggest!.type === "debt" ? "/debts" : "/bills") : (savingReserve > 0 ? "/settings" : "/settings"),
-      linkTo: obligationDominant ? (biggest!.type === "debt" ? "debt" : "bill") : "saving" as "debt" | "bill" | "saving",
-    };
-  })();
-
-  // Persist today's daily budget for streak tracking (fire once on load)
-
-  const todayRemaining = dailyBudget - todaySpentAll;
+  const { spent: todaySpentAll, spent_personal: todaySpentPersonal, remaining: todayRemaining, suggested_for_you: suggestedForYou } = model.today;
 
   const daysPassed = now.getDate();
   const monthStartStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
@@ -442,16 +286,6 @@ export default function DashboardPage() {
   const thisWeekDaily = thisWeekDays > 0 ? thisWeekSpend / thisWeekDays : 0;
   const lastWeekDaily = lastWeekStart >= 1 ? lastWeekSpend / 7 : 0;
   const trendPercent = lastWeekDaily > 0 ? Math.round(((thisWeekDaily - lastWeekDaily) / lastWeekDaily) * 100) : 0;
-
-  // Personal spending share: configured % or calculated from actual spending ratio
-  const personalMonthSpend = data.transactions
-    .filter((t) => t.amount < 0 && !t.excluded && !isTransfer(t.payee, t.category)
-      && (linkedAccountIds.length === 0 || linkedAccountIds.includes(t.account_id || "")))
-    .reduce((s, t) => s + Math.abs(t.amount), 0);
-  const calculatedShare = realSpendingTotal > 0 ? personalMonthSpend / realSpendingTotal : 0.5;
-  const personalShare = personalBudgetShare > 0 ? personalBudgetShare / 100 : calculatedShare;
-  const personalBudgetRaw = Math.round((dailyBudget * personalShare - todaySpentPersonal) * 100) / 100;
-  const suggestedForYou = Math.max(0, Math.min(personalBudgetRaw, todayRemaining));
 
   // Build spending chart data from transactions (exclude transfers)
   const spendingByDay: Record<string, number> = {};
@@ -611,12 +445,12 @@ export default function DashboardPage() {
 
       <DailyAllowance
         dailyBudget={dailyBudget}
-        tomorrowBudget={tomorrowBudget}
+        tomorrowBudget={model.daily_budget.tomorrow}
         budgetNotice={budgetNotice}
         availableBalance={availableBalance}
-        billsDelayNeeded={billsDelayNeeded}
-        budgetWithBills={budgetWithBills.dailyBudget}
-        thresholds={thresholds}
+        billsDelayNeeded={model.daily_budget.bills_delay_needed}
+        budgetWithBills={model.daily_budget.with_bills}
+        thresholds={model.daily_budget.thresholds}
         upcomingBills={(() => {
           // A yearly bill counts only in its due month, matching the Laskut page and daily budget.
           const thisMonth = bills.filter((b) => b.is_active && !b.is_paid && billDueInMonth(b, curMonth1)).reduce((s, b) => s + b.amount, 0);
@@ -625,26 +459,7 @@ export default function DashboardPage() {
           const nextIncDay = incomes.filter((i) => i.is_active).map((i) => resolveDay(i.expected_day)).sort((a, b) => a - b)[0] || 31;
           return bills.filter((b) => b.is_active && b.due_day <= nextIncDay && billDueInMonth(b, nxtMonth1)).reduce((s, b) => s + b.amount, 0);
         })()}
-        upcomingObligations={(() => {
-          const items: { name: string; amount: number; dueDay: number; absDay: number }[] = [];
-          // This month's unpaid bills (yearly bills only in their due month)
-          for (const b of bills.filter((b) => b.is_active && !b.is_paid && billDueInMonth(b, curMonth1))) {
-            if (b.due_day > today) items.push({ name: b.name, amount: b.amount, dueDay: b.due_day, absDay: b.due_day });
-          }
-          // Next month's bills within 14 days (yearly bills only if due next month)
-          for (const b of bills.filter((b) => b.is_active && billDueInMonth(b, nxtMonth1))) {
-            const absDay = daysInMonth + b.due_day;
-            if (absDay - today <= 14 && absDay > daysInMonth) items.push({ name: b.name, amount: b.amount, dueDay: b.due_day, absDay });
-          }
-          // Debts within 14 days
-          for (const d of data.summary.accounts.filter((a) => a.type === "otherDebt")) {
-            const override = debtItems.find((di) => di.dueDay > 0);
-            if (override && override.dueDay > today && override.dueDay - today <= 14) {
-              items.push({ name: d.name, amount: override.amount, dueDay: override.dueDay, absDay: override.dueDay });
-            }
-          }
-          return items.sort((a, b) => a.absDay - b.absDay);
-        })()}
+        upcomingObligations={model.obligations.items.map((o) => ({ name: o.name, amount: o.amount, dueDay: o.due_day, absDay: o.abs_day }))}
         accountCount={data.summary.accounts.filter((a) => (a.type === "checking" || a.type === "savings") && !excludedAccountIds.includes(a.id)).length}
         billCount={(() => {
           const thisMonth = bills.filter((b) => b.is_active && !b.is_paid).length;
@@ -687,7 +502,7 @@ export default function DashboardPage() {
         monthIncome={status?.income ?? 0}
         monthExpenses={monthExpensesEstimate}
         trendPercent={trendPercent}
-        budgetBreakdown={budgetResult.tightestSegment}
+        budgetBreakdown={model.daily_budget.breakdown}
         streakProps={{ dailyBudget, todaySpent: todaySpentAll, discretionaryTarget: discretionaryTargetPerDay, spentByDate }}
       />
 

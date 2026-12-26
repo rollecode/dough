@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { useEvent } from "@/lib/use-events";
 import type { DashboardModel } from "@/lib/dashboard-model";
 
-// The pace line and the savings streak draw from the model the app reads. One in-flight request is
-// shared between them; a data:updated event drops it so the next mount refetches.
+// The dashboard page, its pace line and the savings streak draw from the model the app reads. One
+// in-flight request is shared between them, and a later mount asks again.
 let cached: Promise<DashboardModel | null> | null = null;
 
 function load(): Promise<DashboardModel | null> {
@@ -15,7 +15,8 @@ function load(): Promise<DashboardModel | null> {
       .catch((err) => {
         console.error("[dashboard-model] Load error:", err);
         return null;
-      });
+      })
+      .finally(() => { cached = null; });
   }
   return cached;
 }
@@ -26,13 +27,20 @@ export function useDashboardModel(): DashboardModel | null | undefined {
 
   useEffect(() => {
     let alive = true;
-    load().then((m) => { if (alive) setModel(m); });
-    return () => { alive = false; };
+    // A failed refetch keeps the figures already shown.
+    const refresh = () => load().then((m) => { if (alive) setModel((shown) => m ?? shown ?? null); });
+    const onVisible = () => { if (!document.hidden) refresh(); };
+    refresh();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      alive = false;
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, []);
 
   useEvent("data:updated", () => {
     cached = null;
-    load().then(setModel);
+    load().then((m) => setModel((shown) => m ?? shown ?? null));
   });
 
   return model;
