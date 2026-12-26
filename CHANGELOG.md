@@ -16,6 +16,7 @@
 * Fix bills staying paid after their payment is deleted
 * Fix saving an account's name writing back an old balance
 * Fix debt and investment edits writing back old balances
+* Fix overpaid loans shown as debt
 
 ### 5.1.1: 2026-12-26
 

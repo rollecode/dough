@@ -1,6 +1,7 @@
 import { apiRoute } from "@/lib/api-v1";
 import { getDb } from "@/lib/db";
 import { cashFlowHistory } from "@/lib/budget-math";
+import { owedOn } from "@/lib/debt-payoff";
 import { netWorthProjection } from "@/lib/net-worth-projection";
 import { liveNetWorth, netWorthHistory } from "@/lib/net-worth-history";
 
@@ -42,7 +43,7 @@ export const GET = apiRoute("read", () => {
       expectedReturn: i.expected_return,
     })),
     debts: debts.map((d) => ({
-      balance: d.balance,
+      balance: owedOn(d.balance),
       interestRate: d.interest_rate,
       minimumPayment: d.minimum_payment,
       monthlyTarget: 0,

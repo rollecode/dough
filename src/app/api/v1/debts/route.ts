@@ -1,7 +1,7 @@
 import { apiRoute } from "@/lib/api-v1";
 import { getDb } from "@/lib/db";
 import { localMonthCategories } from "@/lib/budget-math";
-import { snowball, avalanche, HORIZON_MONTHS } from "@/lib/debt-payoff";
+import { snowball, avalanche, owedOn, HORIZON_MONTHS } from "@/lib/debt-payoff";
 import { accountEntries, linkedCategoryName } from "@/lib/linked-payments";
 
 interface DebtRow {
@@ -28,7 +28,7 @@ function debtHistory(db: ReturnType<typeof getDb>, accountId: string, currentRaw
     const after = txns.filter((t) => t.date > monthEnd).reduce((s, t) => s + t.amount, 0);
     points.push({
       month: `${d.getFullYear()}-${pad(d.getMonth() + 1)}`,
-      balance: Math.round(Math.abs(currentRaw - after) * 100) / 100,
+      balance: Math.round(owedOn(currentRaw - after) * 100) / 100,
     });
   }
   return points;
@@ -64,7 +64,7 @@ export const GET = apiRoute("read", (request) => {
             c.name.toLowerCase().includes(d.name.split("(")[0].trim().toLowerCase()) ||
             d.name.toLowerCase().includes(c.name.split("(")[0].trim().toLowerCase())
         );
-    const balance = Math.abs(d.balance);
+    const balance = owedOn(d.balance);
     const history = debtHistory(db, d.id, d.balance);
     const peak = history.reduce((m, p) => Math.max(m, p.balance), 0);
     const original = (d.original_amount ?? 0) > 0 ? d.original_amount! : 0;

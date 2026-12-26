@@ -9,7 +9,7 @@ export interface ProjectionInvestment {
 }
 
 export interface ProjectionDebt {
-  balance: number;
+  balance: number; // what is owed, positive
   interestRate: number;
   minimumPayment: number;
   monthlyTarget: number;
@@ -66,7 +66,7 @@ export function netWorthProjection(input: ProjectionInput): Projection {
 
   const simDebts = debts
     .map((d) => ({
-      bal: Math.abs(d.balance),
+      bal: d.balance,
       rate: (d.interestRate || 0) / 100 / 12,
       pay: d.minimumPayment || d.monthlyTarget || FALLBACK_DEBT_PAYMENT,
     }))

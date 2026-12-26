@@ -6,6 +6,7 @@ import { getDb } from "@/lib/db";
 import { getYnabToken, getYnabBudgetId } from "@/lib/household";
 import { localMonthCategories } from "@/lib/budget-math";
 import { updateDebtOverride, reorderDebts } from "@/lib/debts-write";
+import { owedOn } from "@/lib/debt-payoff";
 import { accountEntries, linkedCategoryName } from "@/lib/linked-payments";
 
 // Reconstruct a debt's balance over the last 12 months from its transactions and current balance.
@@ -25,7 +26,7 @@ function debtHistory(db: ReturnType<typeof getDb>, accountId: string, currentRaw
     const after = txns.filter((t) => t.date > monthEnd).reduce((s, t) => s + t.amount, 0);
     points.push({
       month: `${d.getFullYear()}-${pad(d.getMonth() + 1)}`,
-      balance: Math.round(Math.abs(currentRaw - after) * 100) / 100,
+      balance: Math.round(owedOn(currentRaw - after) * 100) / 100,
     });
   }
   return points;
@@ -89,7 +90,7 @@ export async function GET() {
           );
 
       const monthlyTarget = matchingCat ? Math.abs(matchingCat.budgeted) : 0;
-      const balance = Math.abs(a.balance);
+      const balance = owedOn(a.balance);
       const history = debtHistory(db, a.id, a.balance);
       // Paid this month from real transactions, falling back to the YNAB category activity.
       const paidThisMonth = Math.round((paidMonthMap[a.id] ?? (matchingCat ? Math.abs(matchingCat.activity) : 0)) * 100) / 100;

@@ -2,6 +2,9 @@
 // first (snowball) or dearest first (avalanche). Shared by the debts page and /api/v1/debts so the
 // browser and a phone cannot answer differently.
 
+// A debt account holds what is owed as a negative balance. One paid past zero is owed nothing.
+export const owedOn = (balance: number) => Math.max(0, -balance);
+
 export interface PayoffDebt {
   balance: number;
   interestRate: number;
