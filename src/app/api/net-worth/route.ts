@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { localDateIso } from "@/lib/date-utils";
-import { netWorthHistory } from "@/lib/net-worth-history";
+import { netWorthHistory, saveNetWorth } from "@/lib/net-worth-history";
 
 export async function GET() {
   try {
@@ -32,35 +31,11 @@ export async function POST() {
 
     const db = getDb();
 
-    // Compute from the local account cache, which is the source of truth in both YNAB and local
-    // mode (kept fresh by sync). This lets net worth snapshots work without a YNAB connection.
     console.info("[net-worth] Taking snapshot for user", user.id);
-    const accounts = db
-      .prepare("SELECT type, balance FROM ynab_accounts WHERE closed = 0")
-      .all() as { type: string; balance: number }[];
+    const snapshot = saveNetWorth(db);
+    console.info("[net-worth] Snapshot saved:", snapshot);
 
-    const sumType = (type: string) => accounts.filter((a) => a.type === type).reduce((s, a) => s + a.balance, 0);
-    const checking = sumType("checking");
-    const savings = sumType("savings");
-    const investments = sumType("otherAsset");
-    const debtTotal = sumType("otherDebt");
-    const netWorth = Math.round(accounts.reduce((s, a) => s + a.balance, 0) * 100) / 100;
-    const today = localDateIso();
-
-    db.prepare(`
-      INSERT INTO net_worth_snapshots (date, checking, savings, investments, debts, net_worth)
-      VALUES (?, ?, ?, ?, ?, ?)
-      ON CONFLICT(date) DO UPDATE SET
-        checking = excluded.checking,
-        savings = excluded.savings,
-        investments = excluded.investments,
-        debts = excluded.debts,
-        net_worth = excluded.net_worth
-    `).run(today, checking, savings, investments, debtTotal, netWorth);
-
-    console.info("[net-worth] Snapshot saved:", { checking, savings, investments, debts: debtTotal, netWorth });
-
-    return NextResponse.json({ success: true, snapshot: { date: today, checking, savings, investments, debts: debtTotal, net_worth: netWorth } });
+    return NextResponse.json({ success: true, snapshot });
   } catch (error) {
     console.error("[net-worth] POST error:", error);
     return NextResponse.json({ error: "Failed to take snapshot" }, { status: 500 });

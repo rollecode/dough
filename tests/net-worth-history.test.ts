@@ -1,8 +1,10 @@
+import { signIn } from "./web-session";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getDb } from "@/lib/db";
 import { localDateIso } from "@/lib/date-utils";
 import { netWorthHistory, addLegsToSnapshots } from "@/lib/net-worth-history";
+import { GET as loadAccounts } from "@/app/api/ynab/sync/route";
 
 const db = getDb();
 db.prepare("INSERT OR IGNORE INTO users (id, email, password_hash) VALUES (1, 'n@example.com', 'x')").run();
@@ -27,4 +29,12 @@ test("a payment booked late lowers the debt in every saved day from its date on"
     { date: "2026-05-01", debts: -500, net_worth: 400 },
     { date: "2026-06-01", debts: -400, net_worth: 500 },
   ]);
+});
+
+test("the saved day counts the accounts the live figure counts", async () => {
+  db.prepare("INSERT INTO ynab_accounts (id, name, type, balance) VALUES ('nw-cash', 'Wallet', 'cash', 300)").run();
+  await signIn(1);
+  await loadAccounts();
+  const saved = db.prepare("SELECT net_worth FROM net_worth_snapshots WHERE date = ?").pluck().get(localDateIso());
+  assert.equal(saved, netWorthHistory(db).at(-1)?.net_worth);
 });

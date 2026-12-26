@@ -31,6 +31,18 @@ export function liveNetWorth(db: Db): NetWorthPoint {
   };
 }
 
+// One row per day: saving again on the same day replaces it.
+export function saveNetWorth(db: Db): NetWorthPoint {
+  const point = liveNetWorth(db);
+  db.prepare(
+    "INSERT INTO net_worth_snapshots (date, checking, savings, investments, debts, net_worth) " +
+      "VALUES (@date, @checking, @savings, @investments, @debts, @net_worth) ON CONFLICT(date) DO UPDATE SET " +
+      "checking = excluded.checking, savings = excluded.savings, investments = excluded.investments, " +
+      "debts = excluded.debts, net_worth = excluded.net_worth"
+  ).run(point);
+  return point;
+}
+
 export function netWorthHistory(db: Db): NetWorthPoint[] {
   const saved = db
     .prepare("SELECT date, checking, savings, investments, debts, net_worth FROM net_worth_snapshots ORDER BY date ASC")

@@ -111,3 +111,10 @@ test("a month last synced while it was running is fetched again once it has ende
   await sync();
   assert.deepEqual(income(), [2500, 2500]);
 });
+
+test("a sync saves the day's net worth from the balances it brought", async () => {
+  db.prepare("DELETE FROM net_worth_snapshots").run();
+  db.prepare("UPDATE ynab_accounts SET balance = 1").run();
+  await sync();
+  assert.equal(db.prepare("SELECT net_worth FROM net_worth_snapshots WHERE date = ?").pluck().get(today), 100);
+});

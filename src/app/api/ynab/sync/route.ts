@@ -4,27 +4,8 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getYnabToken, getYnabBudgetId, setHouseholdSetting, getBudgetMode } from "@/lib/household";
 import { eventBus } from "@/lib/event-bus";
-import { localDateIso } from "@/lib/date-utils";
+import { saveNetWorth } from "@/lib/net-worth-history";
 import { cashFlowForMonth, localMonthCategories } from "@/lib/budget-math";
-
-type BalanceRow = { type: string; balance: number };
-
-/* One row per day, upserted. Lives here because both the YNAB pull and the plain read serve account
-   balances, and only the pull used to write it: after the move to local mode the pull stopped
-   running and the history froze. */
-function saveNetWorthSnapshot(db: import("better-sqlite3").Database, accounts: BalanceRow[]) {
-  const sum = (type: string) => accounts.filter((a) => a.type === type).reduce((s, a) => s + a.balance, 0);
-  const checking = sum("checking");
-  const savings = sum("savings");
-  const investments = sum("otherAsset");
-  const debts = sum("otherDebt");
-
-  db.prepare(`
-    INSERT INTO net_worth_snapshots (date, checking, savings, investments, debts, net_worth)
-    VALUES (?, ?, ?, ?, ?, ?)
-    ON CONFLICT(date) DO UPDATE SET checking=excluded.checking, savings=excluded.savings, investments=excluded.investments, debts=excluded.debts, net_worth=excluded.net_worth
-  `).run(localDateIso(), checking, savings, investments, debts, checking + savings + investments + debts);
-}
 
 export async function GET() {
   try {
@@ -92,7 +73,7 @@ export async function GET() {
     };
 
     try {
-      saveNetWorthSnapshot(db, accounts);
+      saveNetWorth(db);
     } catch (err) {
       console.error("[api/ynab/sync] Failed to save net worth snapshot:", err);
     }
@@ -201,14 +182,6 @@ export async function POST(request: Request) {
 
     // Update last sync time in household settings
     setHouseholdSetting("last_ynab_sync", new Date().toISOString());
-
-    try {
-      const { getDb } = await import("@/lib/db");
-      saveNetWorthSnapshot(getDb(), summary.accounts);
-      console.info("[api/ynab/sync] Net worth snapshot auto-saved");
-    } catch (err) {
-      console.error("[api/ynab/sync] Failed to save net worth snapshot:", err);
-    }
 
     // Save monthly snapshot for current month
     try {
@@ -379,6 +352,15 @@ export async function POST(request: Request) {
       console.info("[api/ynab/sync] All relational data persisted to SQLite");
     } catch (err) {
       console.error("[api/ynab/sync] Failed to persist relational data:", err);
+    }
+
+    // After the accounts are stored, since it reads the balances from there
+    try {
+      const { getDb } = await import("@/lib/db");
+      saveNetWorth(getDb());
+      console.info("[api/ynab/sync] Net worth snapshot auto-saved");
+    } catch (err) {
+      console.error("[api/ynab/sync] Failed to save net worth snapshot:", err);
     }
 
     // Always write legacy cache as fallback
