@@ -43,8 +43,9 @@ interface Source {
 // whose payment is gone: unlinking or deleting a category must not undo payments already booked.
 export type LegSync = "edit" | "scan";
 
-// Bring the leg of one payment in line with it: create, move, or remove it. Idempotent.
-export function syncLinkedLeg(db: Db, userId: number, sourceId: string, how: LegSync = "edit"): void {
+// Bring the leg of one payment in line with it: create, move, or remove it. Idempotent. `booked`
+// names accounts this payment is already counted on, where the date check does not apply again.
+export function syncLinkedLeg(db: Db, userId: number, sourceId: string, how: LegSync = "edit", booked: Set<string> = new Set()): void {
   if (isLinkedLeg(sourceId) || getBudgetMode() !== "local") return;
   const legId = `${LEG_PREFIX}${sourceId}`;
   const leg = db.prepare("SELECT amount, account_id, date FROM transactions WHERE ynab_id = ?").get(legId) as
@@ -81,7 +82,7 @@ export function syncLinkedLeg(db: Db, userId: number, sourceId: string, how: Leg
 
   const since = getHouseholdSetting("linked_payments_since") || "";
   const anchor = lastAnchorDate(db, target);
-  if (src.date < since || (anchor && src.date <= anchor)) {
+  if (!booked.has(target) && (src.date < since || (anchor && src.date <= anchor))) {
     console.debug("[linked-payments] Payment", sourceId, "predates the account's anchor, no leg");
     return;
   }
@@ -103,6 +104,15 @@ export function syncLinkedLeg(db: Db, userId: number, sourceId: string, how: Leg
   ).run(userId, legId, src.date, amount, payee, target);
   moveBalance(db, target, amount);
   console.info("[linked-payments] Booked leg of", sourceId, "on", target);
+}
+
+// After a purchase is split or merged: bring the legs of all its rows, removed ones included, in line.
+export function syncPurchaseLegs(db: Db, userId: number, rowIds: string[]): void {
+  const legAccount = db.prepare("SELECT account_id FROM transactions WHERE ynab_id = ?").pluck();
+  const booked = new Set(rowIds.map((id) => legAccount.get(`${LEG_PREFIX}${id}`)).filter(Boolean) as string[]);
+  for (const id of rowIds) {
+    syncLinkedLeg(db, userId, id, "edit", booked);
+  }
 }
 
 // Every payment in a linked category plus every existing leg, so orphaned legs go too.

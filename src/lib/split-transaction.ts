@@ -1,6 +1,6 @@
 import { getDb } from "@/lib/db";
 import { eventBus } from "@/lib/event-bus";
-import { syncLinkedLegs } from "@/lib/linked-payments";
+import { syncPurchaseLegs } from "@/lib/linked-payments";
 import { purchaseRows, toCents, totalCents } from "@/lib/split-group";
 
 // Splitting a transaction across categories, stored as child rows sharing the parent's id as their
@@ -53,35 +53,22 @@ export function splitTransaction(userId: number, transactionId: string, splits: 
   const run = db.transaction(() => {
     for (const part of rows.slice(1)) db.prepare("DELETE FROM transactions WHERE ynab_id = ?").run(part.ynab_id);
 
-    if (lines.length === 1) {
-      db.prepare("UPDATE transactions SET category = ?, amount = ?, split_group = '' WHERE ynab_id = ?")
-        .run(lines[0].category, amountOf(lines[0]), id);
-      return;
-    }
-
     db.prepare("UPDATE transactions SET category = ?, amount = ?, split_group = ? WHERE ynab_id = ?")
-      .run(lines[0].category, amountOf(lines[0]), id, id);
+      .run(lines[0].category, amountOf(lines[0]), lines.length > 1 ? id : "", id);
 
     const insert = db.prepare(
       "INSERT INTO transactions (user_id, ynab_id, date, amount, payee, category, memo, account_id, approved, cleared, split_group) " +
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'cleared', ?)"
     );
-    for (let i = 1; i < lines.length; i++) {
-      insert.run(
-        userId,
-        `split_${id}_${i}`,
-        parent.date,
-        amountOf(lines[i]),
-        parent.payee,
-        lines[i].category,
-        parent.memo || "",
-        parent.account_id || "",
-        id
-      );
-    }
+    const partIds = lines.slice(1).map((line, i) => {
+      const partId = `split_${id}_${i + 1}`;
+      insert.run(userId, partId, parent.date, amountOf(line), parent.payee, line.category, parent.memo || "", parent.account_id || "", id);
+      return partId;
+    });
+
+    syncPurchaseLegs(db, userId, [...new Set([...rows.map((r) => r.ynab_id), ...partIds])]);
   });
   run();
-  syncLinkedLegs(db, userId);
 
   console.info("[split]", id, lines.length === 1 ? "unsplit" : `split into ${lines.length}`);
   eventBus.emit("data:updated", { source: "transaction-split", userId });

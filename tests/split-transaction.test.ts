@@ -2,7 +2,9 @@ import { signIn, jsonRequest } from "./web-session";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { getDb } from "@/lib/db";
-import { createLocalTransaction, deleteLocalTransaction } from "@/lib/local-transactions";
+import { createLocalTransaction, updateLocalTransaction, deleteLocalTransaction } from "@/lib/local-transactions";
+import { updateAccount } from "@/lib/accounts-write";
+import { setHouseholdSetting } from "@/lib/household";
 import { splitTransaction } from "@/lib/split-transaction";
 
 const db = getDb();
@@ -69,4 +71,35 @@ test("a rounding difference goes on the last part", () => {
   const { id, account } = purchase(40);
   splitTransaction(1, id, lines(["Food", 13.33], ["Gifts", 13.33], ["Home", 13.33]));
   assert.deepEqual(parts(account), [["Food", -13.33], ["Gifts", -13.33], ["Home", -13.34]]);
+});
+
+// A loan of 1000 paid from a fresh account through its own category.
+function loanPayment(amount: number): { id: string; loan: string; category: string } {
+  const { id, account } = purchase(amount);
+  const loan = `loan_${account}`;
+  const category = `Pay ${loan}`;
+  db.prepare("INSERT INTO ynab_accounts (id, name, type, balance, cleared_balance, on_budget, closed, source) VALUES (?, ?, 'otherDebt', -1000, -1000, 0, 0, 'manual')").run(loan, loan);
+  db.prepare("INSERT INTO categories (name, group_name, debt_account_id) VALUES (?, 'Debts', ?)").run(category, loan);
+  updateLocalTransaction(1, { transaction_id: id, category });
+  assert.equal(balance(loan), -1000 + amount);
+  return { id, loan, category };
+}
+
+test("splitting a loan payment books its part on the loan once", () => {
+  setHouseholdSetting("linked_payments_since", "2000-01-01");
+  for (const loanFirst of [true, false]) {
+    const { id, loan, category } = loanPayment(100);
+    const split = lines(["Fees", 40], [category, 60]);
+    splitTransaction(1, id, loanFirst ? split.reverse() : split);
+    assert.equal(balance(loan), -940);
+    splitTransaction(1, id, lines(["Fees", 40], ["Gifts", 60]));
+    assert.equal(balance(loan), -1000);
+  }
+});
+
+test("splitting a payment older than the loan's reconciliation keeps its part on the loan", () => {
+  const { id, loan, category } = loanPayment(100);
+  updateAccount(1, { id: loan, balance: -900.01 });
+  splitTransaction(1, id, lines(["Fees", 40], [category, 60]));
+  assert.equal(balance(loan), -940.01);
 });
