@@ -1,6 +1,7 @@
 import type Database from "better-sqlite3";
 import { getDb } from "./db";
 import { localMonthCategories, NOT_BUDGET_EXCLUDED } from "./budget-math";
+import { isTransferPayee } from "./transaction-utils";
 
 /**
  * Assemble a financial-context object from Dough's own local tables, in the same
@@ -39,7 +40,7 @@ export function buildLocalFinancialData(database: Database.Database = getDb()) {
   // Month income from this month's inflows (excluding transfers/starting/reconciliation), with income_sources as a floor
   const monthTx = transactions.filter((t) => t.date >= monthStart && t.date <= monthEnd);
   const txIncome = monthTx
-    .filter((t) => t.amount > 0 && !t.payee.startsWith("Transfer") && !t.payee.startsWith("Starting") && !t.payee.startsWith("Reconciliation"))
+    .filter((t) => t.amount > 0 && !isTransferPayee(t.payee) && !t.payee.startsWith("Starting") && !t.payee.startsWith("Reconciliation"))
     .reduce((s, t) => s + t.amount, 0);
   const expectedIncome = (database.prepare("SELECT COALESCE(SUM(amount), 0) AS v FROM income_sources WHERE is_active = 1").get() as { v: number }).v || 0;
   const received = Math.round(txIncome * 100) / 100;

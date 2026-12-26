@@ -8,6 +8,7 @@ import { resolveDayInMonth, dateForDayInMonth, formatDate } from "@/lib/date-uti
 import { cashFlowHistory, NOT_BUDGET_EXCLUDED } from "@/lib/budget-math";
 import { billDueInMonth } from "@/lib/bills";
 import { routineAnswer } from "@/lib/ai/routine";
+import { isTransferPayee } from "@/lib/transaction-utils";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -107,8 +108,8 @@ export async function GET(request: Request) {
     const localTx = db.prepare(
       "SELECT date, payee, amount, category FROM transactions WHERE date >= ? AND " + NOT_BUDGET_EXCLUDED + " GROUP BY ynab_id ORDER BY date DESC"
     ).all(monthStart) as { date: string; payee: string; amount: number; category: string }[];
-    const realExpenses = localTx.filter((t) => t.amount < 0 && !t.payee.startsWith("Transfer") && !t.payee.startsWith("Starting Balance") && !t.payee.startsWith("Reconciliation") && t.category !== "Uncategorized");
-    const realIncome = localTx.filter((t) => t.amount > 0 && !t.payee.startsWith("Transfer") && !t.payee.startsWith("Starting Balance") && !t.payee.startsWith("Reconciliation"));
+    const realExpenses = localTx.filter((t) => t.amount < 0 && !isTransferPayee(t.payee) && !t.payee.startsWith("Starting Balance") && !t.payee.startsWith("Reconciliation") && t.category !== "Uncategorized");
+    const realIncome = localTx.filter((t) => t.amount > 0 && !isTransferPayee(t.payee) && !t.payee.startsWith("Starting Balance") && !t.payee.startsWith("Reconciliation"));
     const monthActivity = realExpenses.reduce((s: number, t) => s + Math.abs(t.amount), 0);
     const monthIncomeTotal = monthBudget.income;
 

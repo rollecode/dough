@@ -1,10 +1,11 @@
 import { getDb } from "./db";
 import { eventBus } from "./event-bus";
 import { getBudgetMode } from "./household";
+import { NOT_TRANSFER_PAYEE } from "./transaction-utils";
 
 // Payees a person typed, as opposed to the ones the ledger writes for itself.
 export const NOT_MACHINE_PAYEE =
-  "COALESCE(payee, '') <> '' AND payee NOT LIKE 'Transfer%' AND payee NOT LIKE 'Starting%' " +
+  "COALESCE(payee, '') <> '' AND " + NOT_TRANSFER_PAYEE + " AND payee NOT LIKE 'Starting%' " +
   "AND payee NOT LIKE 'Reconciliation%'";
 
 export interface PayeeUsage {

@@ -3,6 +3,9 @@ import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { getDb } from "@/lib/db";
 import { localDateIso } from "@/lib/date-utils";
+import { updateAccount } from "@/lib/accounts-write";
+import { cashFlowForMonth } from "@/lib/budget-math";
+import { isTransfer } from "@/lib/transaction-utils";
 import { applyAutoAssign } from "@/lib/auto-assign";
 import { moveBudget } from "@/lib/budget-writes";
 import { GET } from "@/app/api/v1/budget/route";
@@ -95,4 +98,23 @@ test("money assigned further ahead is not left to assign next month", async () =
   addCategory("Now", 100);
   addCategory("Next", 50, monthFrom(1));
   assert.deepEqual([(await budget()).left, (await budget(monthFrom(1))).left, (await budget(monthFrom(2))).left], [550, 550, 550]);
+});
+
+test("a payment to a tracked account still counts after that account is renamed", async () => {
+  addAccount("Main", 100);
+  addAccount("Fund", 300, 0);
+  addCategory("Invest", 300);
+  spend(300, "Invest", { payee: "Transfer : Fund" });
+  assert.deepEqual(await budget(), { left: 100, available: { Invest: 0 } });
+  updateAccount(1, { id: "Fund", name: "Index fund" });
+  assert.deepEqual(await budget(), { left: 100, available: { Invest: 0 } });
+});
+
+test("a shop whose name begins with Transfer is a purchase", async () => {
+  addAccount("Main", 900);
+  addCategory("Fees", 100);
+  spend(100, "Fees", { payee: "TransferMoney Ltd" });
+  assert.deepEqual(await budget(), { left: 900, available: { Fees: 0 } });
+  assert.equal(cashFlowForMonth(db, month).expenses, 100);
+  assert.deepEqual([isTransfer("TransferMoney Ltd"), isTransfer("Transfer : Main")], [false, true]);
 });

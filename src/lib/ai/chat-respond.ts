@@ -8,6 +8,7 @@ import { localDateIso } from "@/lib/date-utils";
 import { eventBus } from "@/lib/event-bus";
 import { cashFlowHistory, NOT_BUDGET_EXCLUDED } from "@/lib/budget-math";
 import { billDueInMonth } from "@/lib/bills";
+import { NOT_TRANSFER_PAYEE, isTransferPayee } from "@/lib/transaction-utils";
 
 // Who is asking. The session route passes its signed-in user; the API passes the user the key or
 // token belongs to. Everything below only needs these three fields.
@@ -139,12 +140,12 @@ export async function respondToChat(
         const savingRate = parseFloat(getHouseholdSetting("saving_rate") || "0");
 
         // Filter transfers
-        const realIncomeTx = transactions.filter((t: any) => t.amount > 0 && !t.payee.startsWith("Transfer") && !t.payee.startsWith("Starting Balance") && !t.payee.startsWith("Reconciliation"));
-        const realExpenseTx = transactions.filter((t: any) => t.amount < 0 && !t.payee.startsWith("Transfer") && !t.payee.startsWith("Starting Balance") && !t.payee.startsWith("Reconciliation") && t.category !== "Uncategorized");
+        const realIncomeTx = transactions.filter((t: any) => t.amount > 0 && !isTransferPayee(t.payee) && !t.payee.startsWith("Starting Balance") && !t.payee.startsWith("Reconciliation"));
+        const realExpenseTx = transactions.filter((t: any) => t.amount < 0 && !isTransferPayee(t.payee) && !t.payee.startsWith("Starting Balance") && !t.payee.startsWith("Reconciliation") && t.category !== "Uncategorized");
 
         // Use local transactions table for recent transactions — always fresh
         const recentTx = chatDb.prepare(
-          "SELECT t.date, t.payee, t.amount, t.category, u.display_name as spender FROM transactions t LEFT JOIN users u ON t.user_id = u.id WHERE t.payee NOT LIKE 'Transfer%' AND t.payee NOT LIKE 'Starting Balance%' AND t.payee NOT LIKE 'Reconciliation%' AND COALESCE(t.budget_excluded, 0) = 0 GROUP BY t.ynab_id ORDER BY t.date DESC LIMIT 10"
+          "SELECT t.date, t.payee, t.amount, t.category, u.display_name as spender FROM transactions t LEFT JOIN users u ON t.user_id = u.id WHERE t." + NOT_TRANSFER_PAYEE + " AND t.payee NOT LIKE 'Starting Balance%' AND t.payee NOT LIKE 'Reconciliation%' AND COALESCE(t.budget_excluded, 0) = 0 GROUP BY t.ynab_id ORDER BY t.date DESC LIMIT 10"
         ).all() as { date: string; payee: string; amount: number; category: string; spender: string | null }[];
 
         // Load recurring bills with paid/overdue status
@@ -331,7 +332,7 @@ export async function respondToChat(
         const debtNames: string[] = debts.map((d: { name: string }) => d.name.toLowerCase());
         const debtNameSet = new Set(debtNames);
         const todayTxRows = chatDb.prepare(
-          "SELECT amount, payee, category FROM transactions WHERE date = ? AND amount < 0 AND payee NOT LIKE 'Transfer%' AND payee NOT LIKE 'Starting Balance%' AND " + NOT_BUDGET_EXCLUDED + " GROUP BY ynab_id"
+          "SELECT amount, payee, category FROM transactions WHERE date = ? AND amount < 0 AND " + NOT_TRANSFER_PAYEE + " AND payee NOT LIKE 'Starting Balance%' AND " + NOT_BUDGET_EXCLUDED + " GROUP BY ynab_id"
         ).all(todayStr) as { amount: number; payee: string; category: string }[];
         const isFixedCost = (p: string, c: string) => {
           const pl = p.toLowerCase(); const cl = c.toLowerCase();
@@ -347,7 +348,7 @@ export async function respondToChat(
         const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
         const localMonthlyExpenses = Math.round(
           (chatDb.prepare(
-            "SELECT COALESCE(SUM(ABS(amount)), 0) as total FROM (SELECT amount FROM transactions WHERE date >= ? AND amount < 0 AND payee NOT LIKE 'Transfer%' AND payee NOT LIKE 'Starting Balance%' AND payee NOT LIKE 'Reconciliation%' AND category != 'Uncategorized' AND " + NOT_BUDGET_EXCLUDED + " GROUP BY ynab_id)"
+            "SELECT COALESCE(SUM(ABS(amount)), 0) as total FROM (SELECT amount FROM transactions WHERE date >= ? AND amount < 0 AND " + NOT_TRANSFER_PAYEE + " AND payee NOT LIKE 'Starting Balance%' AND payee NOT LIKE 'Reconciliation%' AND category != 'Uncategorized' AND " + NOT_BUDGET_EXCLUDED + " GROUP BY ynab_id)"
           ).get(monthStart) as { total: number }).total * 100
         ) / 100;
         const daysToNextIncome = (() => {

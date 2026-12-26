@@ -1,4 +1,10 @@
-const TRANSFER_PAYEES = ["Transfer", "Starting Balance", "Reconciliation Balance Adjustment"];
+// Both legs of a transfer are labelled "Transfer : <the other account>", by YNAB and by Dough. The
+// whole label is matched, since a shop's name can begin with Transfer too.
+export const TRANSFER_PREFIX = "Transfer : ";
+export const NOT_TRANSFER_PAYEE = `payee NOT LIKE '${TRANSFER_PREFIX}%'`;
+export const isTransferPayee = (payee: string) => payee.startsWith(TRANSFER_PREFIX);
+
+const TRANSFER_PAYEES = [TRANSFER_PREFIX, "Starting Balance", "Reconciliation Balance Adjustment"];
 
 // Canonical category stored on internal-transfer transactions. Stored language-agnostically and
 // shown via transferCategoryLabel(), so the displayed label follows the user's locale.

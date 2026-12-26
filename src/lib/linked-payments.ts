@@ -1,6 +1,7 @@
 import { getDb } from "./db";
 import { setLateContribution } from "./late-contributions";
 import { getBudgetMode, getHouseholdSetting } from "./household";
+import { NOT_TRANSFER_PAYEE, isTransferPayee } from "./transaction-utils";
 
 // A payment filed under a category linked to a debt or investment also moves that account, the way
 // YNAB books a transfer to a tracking account: the debt goes down, the investment grows. Each payment
@@ -59,7 +60,7 @@ export function syncLinkedLeg(db: Db, userId: number, sourceId: string, how: Leg
       "FROM transactions t LEFT JOIN ynab_accounts a ON a.id = t.account_id WHERE t.ynab_id = ?"
   ).get(sourceId) as Source | undefined;
 
-  const target = src?.linked && src.linked !== src.account_id && !(src.payee || "").startsWith("Transfer")
+  const target = src?.linked && src.linked !== src.account_id && !isTransferPayee(src.payee || "")
     && db.prepare("SELECT 1 FROM ynab_accounts WHERE id = ?").get(src.linked) ? src.linked : "";
 
   if (!src || !target) {
@@ -99,7 +100,7 @@ export function syncLinkedLeg(db: Db, userId: number, sourceId: string, how: Leg
   const manual = db.prepare(
     "SELECT ynab_id FROM transactions WHERE account_id = ? AND ROUND(amount, 2) = ROUND(?, 2) " +
       "AND ABS(julianday(date) - julianday(?)) <= ? AND ynab_id NOT LIKE 'link_%' " +
-      "AND payee NOT LIKE 'Transfer%' AND payee NOT LIKE '%Balance Adjustment%' AND payee NOT LIKE 'Starting Balance%' LIMIT 1"
+      "AND " + NOT_TRANSFER_PAYEE + " AND payee NOT LIKE '%Balance Adjustment%' AND payee NOT LIKE 'Starting Balance%' LIMIT 1"
   ).get(target, amount, src.date, ADOPT_WINDOW_DAYS) as { ynab_id: string } | undefined;
   if (manual) {
     db.prepare("UPDATE transactions SET ynab_id = ?, payee = ? WHERE ynab_id = ?").run(legId, payee, manual.ynab_id);

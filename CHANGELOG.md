@@ -25,6 +25,7 @@
 * Fix payments from excluded accounts lowering budget categories
 * Fix hidden categories freeing the money they hold
 * Fix Ready to Assign of later months ignoring account balances
+* Fix renamed accounts and Transfer-named shops skewing the budget
 
 ### 5.1.1: 2026-12-26
 

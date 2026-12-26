@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { NOT_TRANSFER_PAYEE } from "@/lib/transaction-utils";
 
 // Last expense to prefill the add form for a recurring entry. Prefers a match on the exact payee
 // (recurring transactions repeat the same payee and amount); falls back to the most recent expense
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
     const find = (clause: string, value: string) =>
       db.prepare(
         "SELECT amount, CASE WHEN COALESCE(memo, '') = 'Synci' THEN '' ELSE COALESCE(memo, '') END AS memo FROM transactions " +
-          `WHERE ${clause} AND amount < 0 AND payee NOT LIKE 'Transfer%' AND payee NOT LIKE 'Starting%' AND payee NOT LIKE 'Reconciliation%' ` +
+          `WHERE ${clause} AND amount < 0 AND ${NOT_TRANSFER_PAYEE} AND payee NOT LIKE 'Starting%' AND payee NOT LIKE 'Reconciliation%' ` +
           "ORDER BY date DESC, id DESC LIMIT 1"
       ).get(value) as { amount: number; memo: string } | undefined;
 

@@ -1,4 +1,5 @@
 import type { getDb } from "@/lib/db";
+import { NOT_TRANSFER_PAYEE } from "./transaction-utils";
 
 // Deterministic categorization for fixed-price recurring payments. If past transactions with the
 // same payee AND the same amount were consistently filed under one category, reuse it - a stable
@@ -12,7 +13,7 @@ export function categoryByPayeeAmount(db: ReturnType<typeof getDb>, payee: strin
     "SELECT category, COUNT(*) AS c FROM transactions " +
       "WHERE LOWER(payee) = LOWER(?) AND ROUND(ABS(amount), 2) = ? " +
       "AND COALESCE(category, '') <> '' AND category != 'Uncategorized' AND category NOT LIKE 'Inflow:%' " +
-      "AND payee NOT LIKE 'Transfer%' AND payee NOT LIKE 'Starting%' AND payee NOT LIKE 'Reconciliation%' " +
+      "AND " + NOT_TRANSFER_PAYEE + " AND payee NOT LIKE 'Starting%' AND payee NOT LIKE 'Reconciliation%' " +
       "GROUP BY category ORDER BY c DESC"
   ).all(p, amt) as { category: string; c: number }[];
   if (rows.length === 0) return null;

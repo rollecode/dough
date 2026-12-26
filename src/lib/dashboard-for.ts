@@ -5,6 +5,7 @@ import { buildLocalFinancialData } from "@/lib/local-financial-data";
 import { buildDashboard, type DashBill, type DashDebt, type DashIncome } from "@/lib/dashboard-model";
 import { monthCommitments } from "@/lib/commitments";
 import { localDateIso } from "@/lib/date-utils";
+import { NOT_TRANSFER_PAYEE } from "./transaction-utils";
 
 // Everything the dashboard shows, in one call: the daily budget and why it
 // is what it is, today's spending, the obligations ahead, the charts and the month's figures. The
@@ -129,7 +130,7 @@ export function dashboardFor(userId: number) {
   // This month against the same stretch of last month, so a comparison on the 3rd is not read as a
   // collapse in spending. Same query the trends route uses.
   const TREND_FILTER =
-    "amount < 0 AND payee NOT LIKE 'Transfer%' AND payee NOT LIKE 'Starting Balance%' " +
+    "amount < 0 AND " + NOT_TRANSFER_PAYEE + " AND payee NOT LIKE 'Starting Balance%' " +
     "AND payee NOT LIKE 'Reconciliation%' AND category != 'Uncategorized' " +
     "AND category != 'Inflow: Ready to Assign' AND category != '' AND " + NOT_BUDGET_EXCLUDED;
   const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);

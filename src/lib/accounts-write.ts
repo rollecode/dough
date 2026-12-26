@@ -1,5 +1,6 @@
 import { randomUUID } from "crypto";
 import { getDb } from "./db";
+import { TRANSFER_PREFIX } from "./transaction-utils";
 import { eventBus } from "./event-bus";
 import { localDateIso } from "./date-utils";
 
@@ -57,7 +58,7 @@ export interface AccountUpdate {
 export function updateAccount(userId: number, p: AccountUpdate): { found: boolean; error?: string } {
   if (!p.id) return { found: false };
   const db = getDb();
-  const exists = db.prepare("SELECT balance FROM ynab_accounts WHERE id = ?").get(p.id) as { balance: number } | undefined;
+  const exists = db.prepare("SELECT name FROM ynab_accounts WHERE id = ?").get(p.id) as { name: string } | undefined;
   if (!exists) return { found: false };
   if (p.balance !== undefined && (p.balance === null || p.balance === "" || !isFinite(Number(p.balance)))) {
     return { found: true, error: "balance must be a number" };
@@ -71,15 +72,29 @@ export function updateAccount(userId: number, p: AccountUpdate): { found: boolea
   if (p.closed !== undefined) { updates.push("closed = ?"); values.push(p.closed ? 1 : 0); }
   if (p.sort_order !== undefined) { updates.push("sort_order = ?"); values.push(parseInt(String(p.sort_order), 10) || 0); }
   if (updates.length === 0 && p.balance === undefined) return { found: true };
-  if (p.balance !== undefined) reconcileBalance(userId, String(p.id), Number(p.balance));
-  if (updates.length > 0) {
+  db.transaction(() => {
+    if (p.balance !== undefined) reconcileBalance(userId, String(p.id), Number(p.balance));
+    if (updates.length === 0) return;
     updates.push("updated_at = datetime('now')");
     values.push(String(p.id));
     db.prepare(`UPDATE ynab_accounts SET ${updates.join(", ")} WHERE id = ?`).run(...values);
-  }
+    if (p.name !== undefined) {
+      relabelTransfers(exists.name, String(p.name).trim());
+    }
+  })();
   console.info("[accounts] Updated account", p.id);
   eventBus.emit("data:updated", { source: "accounts-updated" });
   return { found: true };
+}
+
+// Transfers name the other account in their payee, and the budget finds the account by that name.
+function relabelTransfers(oldName: string, newName: string): void {
+  if (!oldName || oldName === newName) return;
+  const db = getDb();
+  // Another account with the old name keeps its transfers.
+  if (db.prepare("SELECT 1 FROM ynab_accounts WHERE name = ?").get(oldName)) return;
+  const { changes } = db.prepare("UPDATE transactions SET payee = ? WHERE payee = ?").run(TRANSFER_PREFIX + newName, TRANSFER_PREFIX + oldName);
+  console.info("[accounts] Relabelled", changes, "transfers after a rename");
 }
 
 // Set an account to the balance the user sees at the bank or lender, booking the difference as a

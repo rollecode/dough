@@ -2,6 +2,7 @@ import { getDb } from "./db";
 import { getBudgetMode } from "./household";
 import { localDateIso } from "./date-utils";
 import { billMonthlySetAside } from "./bills";
+import { NOT_TRANSFER_PAYEE } from "./transaction-utils";
 
 // Shared budget math so the move/cover endpoint validates against the same available
 // balance the budget page shows. Mirrors the carryover model in app/api/budget/route.ts:
@@ -42,7 +43,7 @@ const ON_BUDGETED_ACCOUNT =
 
 export const CATEGORY_ACTIVITY_PREDICATE =
   ON_BUDGETED_ACCOUNT + " AND " +
-  "(payee NOT LIKE 'Transfer%' OR EXISTS (SELECT 1 FROM ynab_accounts a WHERE a.name = SUBSTR(payee, 12) AND a.on_budget = 0))";
+  "(" + NOT_TRANSFER_PAYEE + " OR EXISTS (SELECT 1 FROM ynab_accounts a WHERE a.name = SUBSTR(payee, 12) AND a.on_budget = 0))";
 
 // Opening balance anchor for a category: the carry-in available as of anchor_month, seeded
 // from YNAB at cutover (see seedOpeningBalancesFromYnab). When present, the carryover walk
@@ -95,7 +96,7 @@ function monthBounds(month: string): { start: string; end: string } {
 // and uncategorised-transfer categories.
 const CASHFLOW_REAL =
   "category NOT IN ('Internal transfer', 'Uncategorized') " +
-  "AND payee NOT LIKE 'Transfer%' AND payee NOT LIKE 'Starting Balance%' AND payee NOT LIKE 'Reconciliation%' " +
+  "AND " + NOT_TRANSFER_PAYEE + " AND payee NOT LIKE 'Starting Balance%' AND payee NOT LIKE 'Reconciliation%' " +
   "AND " + NOT_BUDGET_EXCLUDED;
 
 // Cash flow for a month straight from the local ledger: income is every real inflow, expenses every
@@ -324,7 +325,7 @@ export function monthBudgetNumbers(
 export function moneyLastsDays(db: ReturnType<typeof getDb>): number | null {
   const cash = (db.prepare("SELECT COALESCE(SUM(balance), 0) AS v FROM ynab_accounts WHERE type IN ('checking','savings') AND closed = 0").get() as { v: number }).v || 0;
   const spent = (db
-    .prepare("SELECT COALESCE(SUM(-amount), 0) AS v FROM transactions WHERE amount < 0 AND payee NOT LIKE 'Transfer%' AND payee NOT LIKE 'Starting%' AND payee NOT LIKE 'Reconciliation%' AND date >= date('now', '-30 days') AND " + NOT_BUDGET_EXCLUDED)
+    .prepare("SELECT COALESCE(SUM(-amount), 0) AS v FROM transactions WHERE amount < 0 AND " + NOT_TRANSFER_PAYEE + " AND payee NOT LIKE 'Starting%' AND payee NOT LIKE 'Reconciliation%' AND date >= date('now', '-30 days') AND " + NOT_BUDGET_EXCLUDED)
     .get() as { v: number }).v || 0;
   if (spent <= 0 || cash <= 0) return null;
   const perDay = spent / 30;

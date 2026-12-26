@@ -6,7 +6,7 @@ import { getDb } from "@/lib/db";
 import { getHouseholdSetting, setHouseholdSetting, getBudgetMode, isCronRequest } from "@/lib/household";
 import { getAllPatterns, autoMatchMonth } from "@/lib/matching";
 import { eventBus } from "@/lib/event-bus";
-import { INTERNAL_TRANSFER_CATEGORY, normTransferPayee, isGenericTransferPayee } from "@/lib/transaction-utils";
+import { INTERNAL_TRANSFER_CATEGORY, normTransferPayee, isGenericTransferPayee, NOT_TRANSFER_PAYEE, isTransferPayee } from "@/lib/transaction-utils";
 import { categoryByPayeeAmount } from "@/lib/categorize-history";
 import { localDateIso } from "@/lib/date-utils";
 import { findHandEntry, markHandEntryUsed } from "@/lib/bank-duplicate";
@@ -308,7 +308,7 @@ export async function POST(request: Request) {
       // the user filed as something else.
       const candidates = db.prepare(
         "SELECT ynab_id, date, amount, account_id FROM transactions " +
-          "WHERE ynab_id LIKE 'synci_%' AND payee NOT LIKE 'Transfer%' " +
+          "WHERE ynab_id LIKE 'synci_%' AND " + NOT_TRANSFER_PAYEE + " " +
           `AND category != 'Internal transfer' AND transfer_peer != '${NOT_TRANSFER}' ` +
           "AND (category != 'Inflow: Ready to Assign' OR ynab_id NOT IN (SELECT ynab_transaction_id FROM monthly_matches)) " +
           "AND date >= date('now', '-45 days') ORDER BY date"
@@ -344,7 +344,7 @@ export async function POST(request: Request) {
       // qualify, so a complete transfer is never disturbed.
       const lateInflows = db.prepare(
         "SELECT ynab_id, date, amount, account_id FROM transactions " +
-          "WHERE ynab_id LIKE 'synci_%' AND ROUND(amount, 2) != 0 AND payee NOT LIKE 'Transfer%' " +
+          "WHERE ynab_id LIKE 'synci_%' AND ROUND(amount, 2) != 0 AND " + NOT_TRANSFER_PAYEE + " " +
           "AND COALESCE(category, '') = '' AND date >= date('now', '-45 days')"
       ).all() as { ynab_id: string; date: string; amount: number; account_id: string }[];
       for (const inf of lateInflows) {
@@ -363,7 +363,7 @@ export async function POST(request: Request) {
         db.prepare("UPDATE transactions SET payee = ?, category = ? WHERE ynab_id = ?").run(`Transfer : ${outName}`, INTERNAL_TRANSFER_CATEGORY, inf.ynab_id);
         // Relabel the existing leg too: it can still carry the person payee from before pairing,
         // which reads as a transfer without a counterpart account in the UI.
-        db.prepare("UPDATE transactions SET payee = ? WHERE ynab_id = ? AND payee NOT LIKE 'Transfer%'").run(`Transfer : ${infName}`, out.ynab_id);
+        db.prepare("UPDATE transactions SET payee = ? WHERE ynab_id = ? AND " + NOT_TRANSFER_PAYEE).run(`Transfer : ${infName}`, out.ynab_id);
         pairLegs(db, inf.ynab_id, out.ynab_id);
         paired.add(inf.ynab_id);
         transfersPaired++;
@@ -393,7 +393,7 @@ export async function POST(request: Request) {
       // recognised next time. Generic "Transfer : <account>" leg descriptors are excluded.
       try {
         const confirmed = db.prepare(
-          "SELECT DISTINCT payee FROM transactions WHERE category = ? AND payee IS NOT NULL AND payee != '' AND payee NOT LIKE 'Transfer%'"
+          "SELECT DISTINCT payee FROM transactions WHERE category = ? AND payee IS NOT NULL AND payee != '' AND " + NOT_TRANSFER_PAYEE
         ).all(INTERNAL_TRANSFER_CATEGORY) as { payee: string }[];
         for (const c of confirmed) {
           if (!isGenericTransferPayee(c.payee)) knownTransferPayees.add(normPayee(c.payee));
@@ -402,7 +402,7 @@ export async function POST(request: Request) {
       if (knownTransferPayees.size > 0) {
         const unmatchedInflows = db.prepare(
           "SELECT ynab_id, payee, date, amount, account_id FROM transactions " +
-            "WHERE ynab_id LIKE 'synci_%' AND amount > 0 AND payee NOT LIKE 'Transfer%' " +
+            "WHERE ynab_id LIKE 'synci_%' AND amount > 0 AND " + NOT_TRANSFER_PAYEE + " " +
             "AND COALESCE(category, '') = '' AND date >= date('now', '-45 days')"
         ).all() as { ynab_id: string; payee: string; date: string; amount: number; account_id: string }[];
         for (const inf of unmatchedInflows) {
@@ -460,7 +460,7 @@ export async function POST(request: Request) {
       if (knownTransferPayees.size > 0) {
         const unmatchedOutflows = db.prepare(
           "SELECT ynab_id, payee, date, amount, account_id FROM transactions " +
-            "WHERE ynab_id LIKE 'synci_%' AND amount < 0 AND payee NOT LIKE 'Transfer%' " +
+            "WHERE ynab_id LIKE 'synci_%' AND amount < 0 AND " + NOT_TRANSFER_PAYEE + " " +
             "AND COALESCE(category, '') = '' AND date >= date('now', '-45 days')"
         ).all() as { ynab_id: string; payee: string; date: string; amount: number; account_id: string }[];
         for (const out of unmatchedOutflows) {
@@ -507,7 +507,7 @@ export async function POST(request: Request) {
       // transfer always names its Vastatili.
       const unlabeled = db.prepare(
         "SELECT ynab_id, date, amount, account_id FROM transactions " +
-          "WHERE category = 'Internal transfer' AND payee NOT LIKE 'Transfer%'"
+          "WHERE category = 'Internal transfer' AND " + NOT_TRANSFER_PAYEE
       ).all() as { ynab_id: string; date: string; amount: number; account_id: string }[];
       let relabeled = 0;
       for (const leg of unlabeled) {
@@ -532,7 +532,7 @@ export async function POST(request: Request) {
       // the edit dialog (which teaches the transfer-payee list for next time).
       const unrecognised = db.prepare(
         "SELECT ynab_id, payee FROM transactions " +
-          "WHERE ynab_id LIKE 'synci_%' AND amount > 0 AND payee NOT LIKE 'Transfer%' " +
+          "WHERE ynab_id LIKE 'synci_%' AND amount > 0 AND " + NOT_TRANSFER_PAYEE + " " +
           "AND COALESCE(category, '') = ''"
       ).all() as { ynab_id: string; payee: string }[];
       for (const row of unrecognised) {
@@ -561,7 +561,7 @@ export async function POST(request: Request) {
         const { categorizePayee } = await import("@/lib/ai/categorize");
         for (const item of toCategorize) {
           const row = db.prepare("SELECT category, payee FROM transactions WHERE ynab_id = ?").get(item.id) as { category: string; payee: string } | undefined;
-          if (!row || row.category || row.payee.startsWith("Transfer")) continue;
+          if (!row || row.category || isTransferPayee(row.payee)) continue;
           // A consistent payee+amount history (fixed recurring payment) is used directly, no model
           // call; otherwise fall back to the AI guess from the payee.
           const histCat = categoryByPayeeAmount(db, item.payee, item.amount);

@@ -4,6 +4,7 @@ import { dashboardFor } from "@/lib/dashboard-for";
 import { localDateIso } from "@/lib/date-utils";
 import { NOT_BUDGET_EXCLUDED } from "@/lib/budget-math";
 import { routineAnswer } from "@/lib/ai/routine";
+import { NOT_TRANSFER_PAYEE } from "./transaction-utils";
 
 // The end-of-day report: how one day went against its budget, written by the AI from the figures
 // the dashboard itself computes. One report per day and language, kept until it is regenerated, so
@@ -107,7 +108,7 @@ function reportPrompt(userId: number, date: string, locale: ReportLocale): strin
   const transactions = db
     .prepare(
       "SELECT t.payee, t.amount, t.category, u.display_name AS spender FROM transactions t " +
-        "LEFT JOIN users u ON t.user_id = u.id WHERE t.date = ? AND t.payee NOT LIKE 'Transfer%' " +
+        "LEFT JOIN users u ON t.user_id = u.id WHERE t.date = ? AND t." + NOT_TRANSFER_PAYEE + " " +
         "AND t.payee NOT LIKE 'Starting Balance%' AND t.payee NOT LIKE 'Reconciliation%' AND " +
         NOT_BUDGET_EXCLUDED +
         " GROUP BY t.ynab_id ORDER BY t.amount ASC"
