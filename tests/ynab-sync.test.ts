@@ -90,3 +90,24 @@ test("an assignment taken back to 0 in YNAB goes to 0 here too", async () => {
   await sync();
   assert.deepEqual(assigned(), [["Trips", 0]]);
 });
+
+test("a month last synced while it was running is fetched again once it has ended", async () => {
+  const income = () => [
+    db.prepare("SELECT income FROM ynab_month_budget WHERE month = ?").pluck().get(lastMonth),
+    db.prepare("SELECT income FROM monthly_snapshots WHERE month = ?").pluck().get(lastMonth),
+  ];
+  const setIncome = (euros: number) => { months[lastMonth] = month({ income: euros * 1000, categories: [category("Rent", 10, -10)] }); };
+  setIncome(500);
+  db.prepare("DELETE FROM monthly_snapshots").run();
+  db.prepare("DELETE FROM ynab_month_budget").run();
+  await sync();
+  db.prepare("UPDATE ynab_month_budget SET updated_at = ? WHERE month = ?").run(`${lastMonth}-10 05:00:00`, lastMonth);
+  db.prepare("UPDATE monthly_snapshots SET saving_goal = 15 WHERE month = ?").run(lastMonth);
+  setIncome(2500);
+  await sync();
+  assert.deepEqual(income(), [2500, 2500]);
+  assert.equal(db.prepare("SELECT saving_goal FROM monthly_snapshots WHERE month = ?").pluck().get(lastMonth), 15);
+  setIncome(1);
+  await sync();
+  assert.deepEqual(income(), [2500, 2500]);
+});

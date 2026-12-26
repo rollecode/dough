@@ -236,8 +236,8 @@ export async function POST(request: Request) {
 
       // Backfill every prior month YNAB has (deep history) so budget progress can be compared
       // over years: month totals + age of money, per-category detail, and the dashboard snapshot.
-      // A month is skipped only once fully imported (snapshot + age of money + category rows),
-      // so the first sync fills everything and later syncs stay cheap.
+      // A month is skipped only once fully imported (snapshot + age of money + category rows) after
+      // it ended, so the first sync fills everything and later syncs stay cheap.
       const upsertPastMonthBudget = snapDb.prepare(`
         INSERT INTO ynab_month_budget (month, income, budgeted, activity, to_be_budgeted, age_of_money, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
@@ -254,10 +254,12 @@ export async function POST(request: Request) {
         const pastMonth = mo.month.slice(0, 7); // YYYY-MM
         if (pastMonth >= currentMonthStr) continue; // current/future handled in the main persist block
         const snapExists = snapDb.prepare("SELECT id FROM monthly_snapshots WHERE month = ?").get(pastMonth);
-        const aomRow = snapDb.prepare("SELECT age_of_money FROM ynab_month_budget WHERE month = ?").get(pastMonth) as { age_of_money: number | null } | undefined;
+        const aomRow = snapDb.prepare(
+          "SELECT age_of_money, date(updated_at, 'localtime') >= date(month || '-01', '+1 month') AS ended FROM ynab_month_budget WHERE month = ?"
+        ).get(pastMonth) as { age_of_money: number | null; ended: number } | undefined;
         const haveAom = !!aomRow && aomRow.age_of_money != null;
         const catCount = (snapDb.prepare("SELECT COUNT(*) AS n FROM ynab_categories WHERE month = ?").get(pastMonth) as { n: number }).n;
-        if (snapExists && haveAom && catCount > 0) continue;
+        if (snapExists && haveAom && aomRow.ended && catCount > 0) continue;
 
         console.info("[api/ynab/sync] Backfilling month data for", pastMonth);
         try {
@@ -270,17 +272,16 @@ export async function POST(request: Request) {
             }
           });
           pastCatTx();
-          if (!snapExists) {
-            const pastCategories = pastBudget.categories
-              .filter((c: any) => c.activity < 0 && c.name !== "Inflow: Ready to Assign")
-              .sort((a: any, b: any) => a.activity - b.activity)
-              .slice(0, 10)
-              .map((c: any) => ({ name: c.name, amount: Math.abs(c.activity) }));
-            snapDb.prepare(`
-              INSERT INTO monthly_snapshots (month, income, expenses, categories_json, saving_goal)
-              VALUES (?, ?, ?, ?, 0)
-            `).run(pastMonth, pastBudget.income, Math.abs(pastBudget.activity), JSON.stringify(pastCategories));
-          }
+          const pastCategories = pastBudget.categories
+            .filter((c: any) => c.activity < 0 && c.name !== "Inflow: Ready to Assign")
+            .sort((a: any, b: any) => a.activity - b.activity)
+            .slice(0, 10)
+            .map((c: any) => ({ name: c.name, amount: Math.abs(c.activity) }));
+          snapDb.prepare(`
+            INSERT INTO monthly_snapshots (month, income, expenses, categories_json, saving_goal)
+            VALUES (?, ?, ?, ?, 0)
+            ON CONFLICT(month) DO UPDATE SET income = excluded.income, expenses = excluded.expenses, categories_json = excluded.categories_json, updated_at = datetime('now')
+          `).run(pastMonth, pastBudget.income, Math.abs(pastBudget.activity), JSON.stringify(pastCategories));
           backfilled++;
           console.info("[api/ynab/sync] Backfilled", pastMonth, "categories:", pastBudget.categories.length, "age of money:", pastBudget.ageOfMoney);
         } catch (backfillErr) {

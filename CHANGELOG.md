@@ -28,6 +28,7 @@
 * Fix renamed accounts and Transfer-named shops skewing the budget
 * Fix interval changes moving due months to January
 * Fix bills with uneven intervals falling in different months
+* Fix finished months keeping figures from mid-month
 
 ### 5.1.1: 2026-12-26
 
