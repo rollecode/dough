@@ -49,3 +49,14 @@ test("an opening balance counts before anything is assigned or spent", async () 
   assert.deepEqual(await budget(), { left: 1000, available: { Buffer: 500, Trip: 0 } });
   assert.deepEqual(moveBudget({ month, from_category_id: buffer, to_category_id: trip, amount: 200 }), { moved: 200 });
 });
+
+test("a purchase from an account left out of the budget changes nothing in it", async () => {
+  addAccount("Main", 1000);
+  addAccount("Own", 300);
+  db.prepare("INSERT INTO household_settings (key, value) VALUES ('budget_excluded_accounts', '[\"Own\"]')").run();
+  addCategory("Lunch", 200);
+  spend(200, "Lunch", { account: "Own" });
+  assert.deepEqual(await budget(), { left: 800, available: { Lunch: 200 } });
+  db.prepare("UPDATE household_settings SET value = 'broken' WHERE key = 'budget_excluded_accounts'").run();
+  assert.equal((await budget()).available.Lunch, 0);
+});

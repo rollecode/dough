@@ -34,7 +34,14 @@ export const NOT_BUDGET_EXCLUDED =
   "COALESCE(budget_excluded, 0) = 0 " +
   "AND COALESCE(category, '') NOT IN (SELECT name FROM categories WHERE budget_excluded = 1)";
 
+// Rows on an account left out of the budget are no activity either: that account's balance is not in
+// Ready to Assign, so its purchases cannot come out of a category.
+const ON_BUDGETED_ACCOUNT =
+  "COALESCE(account_id, '') NOT IN (SELECT x.value FROM household_settings s, " +
+  "json_each(CASE WHEN json_valid(s.value) THEN s.value ELSE '[]' END) x WHERE s.key = 'budget_excluded_accounts')";
+
 export const CATEGORY_ACTIVITY_PREDICATE =
+  ON_BUDGETED_ACCOUNT + " AND " +
   "(payee NOT LIKE 'Transfer%' OR EXISTS (SELECT 1 FROM ynab_accounts a WHERE a.name = SUBSTR(payee, 12) AND a.on_budget = 0))";
 
 // Opening balance anchor for a category: the carry-in available as of anchor_month, seeded
