@@ -23,6 +23,7 @@
 * Fix opening balances ignored before the first assignment
 * Fix deleting a category losing its opening balance
 * Fix payments from excluded accounts lowering budget categories
+* Fix hidden categories freeing the money they hold
 
 ### 5.1.1: 2026-12-26
 

@@ -35,7 +35,7 @@ async function budget(when = month) {
 }
 
 beforeEach(() => {
-  db.exec("DELETE FROM transactions; DELETE FROM monthly_category_budgets; DELETE FROM category_opening_balances; DELETE FROM categories; DELETE FROM ynab_accounts; DELETE FROM ynab_month_budget; DELETE FROM income_sources");
+  db.exec("DELETE FROM transactions; DELETE FROM monthly_category_budgets; DELETE FROM category_opening_balances; DELETE FROM categories; DELETE FROM ynab_accounts; DELETE FROM ynab_month_budget; DELETE FROM income_sources; DELETE FROM category_targets");
   db.exec("DELETE FROM household_settings WHERE key = 'budget_excluded_accounts'");
   // Bank data has started: Ready to Assign follows the balances.
   spend(0, "", { date: `${monthFrom(-2)}-01` });
@@ -59,4 +59,17 @@ test("a purchase from an account left out of the budget changes nothing in it", 
   assert.deepEqual(await budget(), { left: 800, available: { Lunch: 200 } });
   db.prepare("UPDATE household_settings SET value = 'broken' WHERE key = 'budget_excluded_accounts'").run();
   assert.equal((await budget()).available.Lunch, 0);
+});
+
+test("hiding a category keeps the money it holds", async () => {
+  addAccount("Main", 1000);
+  const car = addCategory("Car", 400, monthFrom(-1));
+  addCategory("Trip");
+  assert.equal((await budget()).left, 600);
+  db.prepare("UPDATE categories SET is_active = 0 WHERE id = ?").run(car);
+  assert.deepEqual(await budget(), { left: 600, available: { Car: 400, Trip: 0 } });
+  // Income filed under a hidden inflow category is money to assign, never money it holds.
+  db.prepare("INSERT INTO categories (name, group_name, is_active) VALUES ('Inflow: Ready to Assign', '', 0)").run();
+  spend(-50, "Inflow: Ready to Assign");
+  assert.equal((await budget()).left, 600);
 });

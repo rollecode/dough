@@ -310,10 +310,10 @@ export default function BudgetPage() {
     for (const c of data.categories) {
       // An overspent category must always stay reachable so it can be seen and covered, even when it
       // is snoozed or hidden. Otherwise: snoozed categories are tucked into their own section, and a
-      // hidden category only appears when money flows through it (activity/budget), so it surfaces
-      // here and in the Overspent filter instead of vanishing.
+      // hidden category only appears when it holds or moves money, so it surfaces here and in the
+      // Overspent filter instead of vanishing.
       const overspent = c.available < -eps;
-      const hasFootprint = c.activity !== 0 || c.budgeted !== 0 || overspent;
+      const hasFootprint = c.activity !== 0 || c.budgeted !== 0 || Math.abs(c.available) > eps;
       if (c.snoozed && !overspent) continue;
       if (!c.is_active && !hasFootprint) continue;
       const key = c.group_name || "";
@@ -1187,7 +1187,7 @@ export default function BudgetPage() {
         if (filter !== "all") return null;
         // Footprint hidden categories now appear in their group with a badge, so only list the
         // truly dormant hidden ones here.
-        const hiddenCats = (data?.categories || []).filter((c) => !c.is_active && c.activity === 0 && c.budgeted === 0 && c.available >= -eps);
+        const hiddenCats = (data?.categories || []).filter((c) => !c.is_active && c.activity === 0 && c.budgeted === 0 && Math.abs(c.available) <= eps);
         if (hiddenCats.length === 0) return null;
         return (
           <Card className="list-card list-card-divider">

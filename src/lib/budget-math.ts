@@ -617,10 +617,13 @@ export function availableForCategory(
   return walkCategory(db, categoryId, categoryName, month).availableAt;
 }
 
-// Sum of every active category's available balance for a month. Used to reconcile Ready to Assign
+// Sum of every category's available balance for a month. Used to reconcile Ready to Assign
 // against real account balances (the golden equation: on-budget balance = RTA + sum of available).
+// A hidden category still holds its money; only the hidden names that are no envelope stay out.
 export function sumCategoryAvailable(db: ReturnType<typeof getDb>, month: string): number {
-  const cats = db.prepare("SELECT id, name FROM categories WHERE is_active = 1").all() as { id: number; name: string }[];
+  const cats = db.prepare(
+    "SELECT id, name FROM categories WHERE is_active = 1 OR (name NOT LIKE 'Inflow%' AND name NOT IN ('Internal transfer', 'Uncategorized'))"
+  ).all() as { id: number; name: string }[];
   const tables = walkTables(db);
   let sum = 0;
   for (const c of cats) sum += walkFromTables(tables, c.id, c.name, month).availableAt;

@@ -28,7 +28,7 @@ interface CategoryRow {
 // GET /api/v1/budget?month=YYYY-MM - the month's budget: income, total budgeted, Ready to Assign,
 // age of money, and every active category with its budgeted / activity / available, what it carries
 // in, its target, what it is linked to and whether it is snoozed. A hidden category is listed too
-// while money moves through it (activity, an assignment or an overspend), with is_active false, as
+// while it holds or moves money (activity, an assignment or a balance), with is_active false, as
 // the budget page shows it with a Hidden badge. Same helpers as the budget page, so the two cannot
 // disagree.
 export const GET = apiRoute("read", (request) => {
@@ -95,7 +95,7 @@ export const GET = apiRoute("read", (request) => {
       investment_account_id: c.investment_account_id ?? null,
       tx_count: txCounts.get(c.name) || 0,
     };
-  }).filter((c) => c.is_active || c.activity !== 0 || c.budgeted !== 0 || c.available < -0.005);
+  }).filter((c) => c.is_active || c.activity !== 0 || c.budgeted !== 0 || Math.abs(c.available) > 0.005);
 
   // Every hidden category, so a client can unhide them. The ones with no footprint this month are
   // the ones the budget page lists under "Hidden categories".
