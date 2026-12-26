@@ -1,6 +1,5 @@
 import { ynabToken } from "@/lib/ynab/oauth";
 import { NextResponse } from "next/server";
-import { randomUUID } from "crypto";
 import { getSession } from "@/lib/auth";
 import { getYnabToken, getYnabBudgetId, getBudgetMode } from "@/lib/household";
 import { recordTransactionAdded } from "@/lib/badges";
@@ -31,9 +30,6 @@ export async function POST(request: Request) {
     if (getBudgetMode() === "local") {
       const { getDb } = await import("@/lib/db");
       const db = getDb();
-      const signed = inflow ? Math.abs(parseFloat(amount)) : parseFloat(amount) * -1; // expense negative, income positive
-      const txDate = date || localDateIso();
-      const id = `local_${randomUUID()}`;
 
       // Category: an explicit name (reviewed in the modal) wins, then a category_id. Income lands
       // in Ready to Assign; an uncategorised expense falls back to an AI guess.
@@ -53,16 +49,12 @@ export async function POST(request: Request) {
         } catch (err) { console.warn("[ynab/transaction] local categorize failed:", err); }
       }
 
-      db.prepare(`
-        INSERT INTO transactions (user_id, ynab_id, date, amount, payee, category, memo, account_id, approved, cleared)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'cleared')
-      `).run(user.id, id, txDate, signed, payee_name, categoryName, memo || "", account_id);
-      db.prepare("UPDATE ynab_accounts SET balance = balance + ?, updated_at = datetime('now') WHERE id = ?").run(signed, account_id);
+      const { createLocalTransaction } = await import("@/lib/local-transactions");
+      const created = createLocalTransaction(user.id, { account_id, amount, inflow, date, payee_name, memo, category: categoryName });
+      if ("error" in created) return NextResponse.json({ error: created.error }, { status: 400 });
 
       recordTransactionAdded(user.id);
-      eventBus.emit("data:updated", { source: "transaction-added", userId: user.id });
-      console.info("[ynab/transaction] Local transaction created:", payee_name, signed, "cat:", categoryName || "uncategorized");
-      return NextResponse.json({ success: true, id, category: categoryName ? "auto" : "uncategorized" });
+      return NextResponse.json({ success: true, id: created.id, category: categoryName ? "auto" : "uncategorized" });
     }
 
     const token = await ynabToken();
