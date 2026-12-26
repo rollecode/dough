@@ -98,3 +98,12 @@ test("Dougie counts the pay arriving tomorrow and a subscription marked paid", a
   assert.equal((await askDougie()).tomorrow, 147.14);
   assert.equal(figure("Total unpaid obligations"), 0);
 });
+
+test("Dougie is not told that received pay is still to arrive", async () => {
+  await at("2027-03-15");
+  addBank(2400);
+  const pay = addIncome(2000, 16);
+  db.prepare("INSERT INTO income_manual_status (income_id, month, is_received) VALUES (?, '2027-03', 1)").run(pay);
+  await askDougie();
+  assert.match(readFileSync(join(dir, "prompt"), "utf8"), /MONEY TIMELINE.*No more income this month/);
+});

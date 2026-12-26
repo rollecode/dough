@@ -211,10 +211,6 @@ export async function respondToChat(
         }
 
         // Load income sources from DB
-        const incomeRows = chatDb
-          .prepare("SELECT name, amount, expected_day FROM income_sources WHERE is_active = 1 ORDER BY expected_day ASC")
-          .all() as { name: string; amount: number; expected_day: number }[];
-
         // Load savings goals
         const savingsGoals = chatDb
           .prepare("SELECT name, target_amount, saved_amount, target_date FROM savings_goals WHERE is_active = 1 ORDER BY name ASC")
@@ -292,7 +288,7 @@ export async function respondToChat(
           debts,
           investments: investmentAccounts,
           savingGoal: savingRate,
-          incomeSources: incomeRows.map((i) => ({ name: i.name, amount: i.amount, expectedDay: i.expected_day })),
+          incomeSources: incomeWithIds.map((i) => ({ name: i.name, amount: i.amount, expectedDay: i.expected_day, received: matchedIncomeIds.has(i.id) })),
           dailyBudget: dashboard.daily_budget.amount,
           daysUntilNextIncome: (() => {
             const unreceived = incomeWithIds
