@@ -131,11 +131,11 @@ Rolling window over the current balance (`src/lib/daily-budget.ts`):
 3. Bills and debts due in the window are reserved, except those an income arriving before them covers. Of a debt payment only what is still unpaid this month is
 4. The saving goal is reserved in proportion to the window's days
 5. Daily budget = (balance - reserved obligations - saving) / window days
-
-The figure is worked out in one place, `src/lib/dashboard-model.ts`. The web dashboard, the app, Dougie and the AI summary read it from there.
 6. Must-pay priority items always subtracted regardless of auto mode
 7. Non-priority items optionally included based on settings
 8. Good-month saving (optional, own level): above the level only half of the extra is offered. Daily cap (optional): a day is never offered more than the cap. What each day held back is recorded in `daily_budget_history.held_back` and kept out of the pool for the rest of the month, except what a tight stretch needs to stay at the lower of the level and the cap
+
+The figure is worked out in one place, `src/lib/dashboard-model.ts`. The web dashboard, the app, Dougie and the AI summary read it from there.
 
 ### Pace line
 

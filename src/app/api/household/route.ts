@@ -30,7 +30,7 @@ export async function GET() {
         date_format: settings.date_format || "d.m.yyyy",
         time_format: settings.time_format || "24h",
         budget_excluded_accounts: settings.budget_excluded_accounts || "[]",
-        budget_include_bills: settings.budget_include_bills || "1",
+        budget_include_bills: settings.budget_include_bills || "auto",
         burn_rate_excluded_payees: settings.burn_rate_excluded_payees || "[]",
         reserve_next_month_saving: settings.reserve_next_month_saving || "0",
         good_month_saving: settings.good_month_saving || "0",

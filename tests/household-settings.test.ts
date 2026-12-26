@@ -1,8 +1,12 @@
+import { apiRequest, signIn } from "./web-session";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "fs";
 import path from "path";
 import { WRITABLE_SETTINGS } from "@/lib/household";
+import { getDb } from "@/lib/db";
+import { GET as webSettings } from "@/app/api/household/route";
+import { GET as apiSettings } from "@/app/api/v1/settings/route";
 
 function files(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -28,4 +32,12 @@ test("every setting the web app saves is allowed", () => {
   sent.delete("key");
   assert.ok(sent.size > 10);
   assert.deepEqual([...sent].filter((key) => !WRITABLE_SETTINGS.has(key)), []);
+});
+
+test("bills in the daily budget are on auto until chosen, as the budget itself counts", async () => {
+  getDb().prepare("INSERT OR IGNORE INTO users (id, email, password_hash) VALUES (1, 'h@example.com', 'x')").run();
+  await signIn(1);
+  const web = await (await webSettings()).json();
+  const api = await (await apiSettings(await apiRequest("/api/v1/settings"))).json();
+  assert.deepEqual([web.settings.budget_include_bills, api.budget_include_bills], ["auto", "auto"]);
 });
