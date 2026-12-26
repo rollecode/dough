@@ -3,6 +3,7 @@ import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { getDb } from "@/lib/db";
 import { localDateIso } from "@/lib/date-utils";
+import { applyAutoAssign } from "@/lib/auto-assign";
 import { moveBudget } from "@/lib/budget-writes";
 import { GET } from "@/app/api/v1/budget/route";
 
@@ -72,4 +73,26 @@ test("hiding a category keeps the money it holds", async () => {
   db.prepare("INSERT INTO categories (name, group_name, is_active) VALUES ('Inflow: Ready to Assign', '', 0)").run();
   spend(-50, "Inflow: Ready to Assign");
   assert.equal((await budget()).left, 600);
+});
+
+test("next month has the same money left to assign, and no more is handed out", async () => {
+  addAccount("Main", 700);
+  addCategory("Food");
+  const rent = addCategory("Rent");
+  spend(-1000, "Inflow: Ready to Assign", { date: `${monthFrom(-1)}-02` });
+  spend(300, "Food", { date: `${monthFrom(-1)}-05` });
+  db.prepare("INSERT INTO income_sources (user_id, name, amount, expected_day, is_active) VALUES (1, 'Pay', 2000, 25, 1)").run();
+  db.prepare("INSERT INTO category_targets (category_id, monthly_amount) VALUES (?, 1000)").run(rent);
+  const next = monthFrom(1);
+  assert.deepEqual([(await budget()).left, (await budget(next)).left], [700, 700]);
+  assert.equal(applyAutoAssign(db, next, "underfunded").assigned, 700);
+  assert.deepEqual([(await budget()).left, (await budget(next)).left], [0, 0]);
+});
+
+test("money assigned further ahead is not left to assign next month", async () => {
+  addAccount("Main", 1000);
+  addCategory("Later", 300, monthFrom(2));
+  addCategory("Now", 100);
+  addCategory("Next", 50, monthFrom(1));
+  assert.deepEqual([(await budget()).left, (await budget(monthFrom(1))).left, (await budget(monthFrom(2))).left], [550, 550, 550]);
 });

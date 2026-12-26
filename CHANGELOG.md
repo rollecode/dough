@@ -24,6 +24,7 @@
 * Fix deleting a category losing its opening balance
 * Fix payments from excluded accounts lowering budget categories
 * Fix hidden categories freeing the money they hold
+* Fix Ready to Assign of later months ignoring account balances
 
 ### 5.1.1: 2026-12-26
 

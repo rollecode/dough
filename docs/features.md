@@ -74,7 +74,7 @@
 
 - YNAB-style budget page with category groups, monthly assigned amounts, activity and available
 - Carryover: positive available rolls forward, overspending does not drag into the next month
-- Ready to Assign carries forward across months (cumulative); within YNAB's synced range it uses YNAB's own per-month figure adjusted for local edits, and it extends the carry-forward into not-yet-synced future months so budgeting ahead stays seamless
+- Ready to Assign carries forward across months (cumulative); within YNAB's synced range it uses YNAB's own per-month figure adjusted for local edits, and it extends the carry-forward into not-yet-synced future months so budgeting ahead stays seamless; in local mode this month and later ones follow the account balances
 - Assigning money to a future month lowers the current Ready to Assign (single global figure, like YNAB)
 - Age of Money box: YNAB's own per-month figure with a 12-month history line chart in YNAB mode; in local mode (no YNAB sync) it falls back to the live local runway (how long your money lasts at the current spending rate) so it keeps updating with cash and spending instead of freezing at the last sync
 - Activity is net: refunds and other inflows to a category reduce its spending and raise available, like YNAB

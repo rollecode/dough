@@ -79,6 +79,10 @@ export function assignedForMonth(db: ReturnType<typeof getDb>, month: string): n
   return (db.prepare("SELECT COALESCE(SUM(budgeted), 0) AS v FROM monthly_category_budgets WHERE month = ?").get(month) as { v: number }).v || 0;
 }
 
+function assignedAfter(db: ReturnType<typeof getDb>, month: string): number {
+  return (db.prepare("SELECT COALESCE(SUM(budgeted), 0) AS v FROM monthly_category_budgets WHERE month > ?").get(month) as { v: number }).v || 0;
+}
+
 // Month bounds (first and last day) as YYYY-MM-DD, for date-range queries on a month.
 function monthBounds(month: string): { start: string; end: string } {
   const [yy, mm] = month.split("-").map(Number);
@@ -252,7 +256,7 @@ export function monthBudgetNumbers(
   // earmarked, so it lowers the single global Ready to Assign just like in YNAB. Subtract it once.
   const latestYnab = (db.prepare("SELECT MAX(month) AS m FROM ynab_month_budget").get() as { m: string | null }).m || "";
   const horizon = month > latestYnab ? month : latestYnab;
-  const futureCommitted = (db.prepare("SELECT COALESCE(SUM(budgeted), 0) AS v FROM monthly_category_budgets WHERE month > ?").get(horizon) as { v: number }).v || 0;
+  const futureCommitted = assignedAfter(db, horizon);
 
   // In local mode every month from the first locally-fed month on is owned by Dough; its frozen
   // YNAB row is stale, so we ignore it and anchor the carry-forward on the last fully-YNAB month
@@ -296,19 +300,19 @@ export function monthBudgetNumbers(
 
   let readyToAssign = round(base - futureCommitted);
 
-  // In local mode, reconcile the CURRENT month's Ready to Assign directly against real account
+  // In local mode, reconcile Ready to Assign of this month and later ones directly against real account
   // balances (YNAB's golden equation: sum of on-budget balances = Ready to Assign + sum of category
   // available). The income-based carry-forward only counts money booked since the YNAB cutover, so
   // balances accumulated before it (savings built up over years) went untracked - neither in RTA nor
-  // in any category. Reconciling against balances surfaces that money as assignable. Past and future
-  // months keep the carry-forward, since account balances are only meaningful for "now".
-  if (inLocalEra && month === localDateIso().slice(0, 7)) {
+  // in any category. Reconciling against balances surfaces that money as assignable. A later
+  // month starts from the same balances, so only past months keep the carry-forward.
+  if (inLocalEra && month >= localDateIso().slice(0, 7)) {
     const excludedIds = budgetExcludedAccountIds(db);
     const notExcluded = excludedIds.length ? ` AND id NOT IN (${excludedIds.map(() => "?").join(",")})` : "";
     const onBudget = (db
       .prepare("SELECT COALESCE(SUM(balance), 0) AS v FROM ynab_accounts WHERE on_budget = 1 AND closed = 0" + notExcluded)
       .get(...excludedIds) as { v: number }).v || 0;
-    readyToAssign = round(onBudget - sumCategoryAvailable(db, month) - futureCommitted);
+    readyToAssign = round(onBudget - sumCategoryAvailable(db, month) - assignedAfter(db, month));
   }
 
   return { income, readyToAssign };
