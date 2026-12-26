@@ -24,7 +24,7 @@ const today = () => dashboardFor(1).daily_budget.amount;
 
 beforeEach(() => {
   mock.timers.reset();
-  for (const table of ["ynab_accounts", "income_sources", "debt_overrides", "investment_overrides", "transactions", "recurring_bills", "daily_budget_history", "household_settings"]) {
+  for (const table of ["ynab_accounts", "income_sources", "debt_overrides", "investment_overrides", "transactions", "recurring_bills", "subscriptions", "daily_budget_history", "household_settings"]) {
     db.prepare(`DELETE FROM ${table}`).run();
   }
   set("budget_include_bills", "1");
@@ -104,4 +104,12 @@ test("on a month's last day tomorrow's budget reserves next month's bills once",
   addAccount("Bank", "checking", 1400);
   db.prepare("INSERT INTO recurring_bills (user_id, name, amount, due_day) VALUES (1, 'Rent', 700, 5)").run();
   assert.equal(dashboardFor(1).daily_budget.tomorrow, 50);
+});
+
+test("a must-pay subscription is reserved also when bills are left out", () => {
+  at("2027-03-05");
+  set("budget_include_bills", "0");
+  addAccount("Bank", "checking", 1400);
+  db.prepare("INSERT INTO subscriptions (name, amount, due_day, is_priority) VALUES ('Phone', 140, 10, 1)").run();
+  assert.equal(today(), 90);
 });

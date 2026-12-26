@@ -33,6 +33,7 @@
 * Fix loan payments without a due day reserved twice
 * Fix next month's reserved saving released on payday
 * Fix tomorrow's budget missing pay on a month's last day
+* Fix AI summary counting received pay and wrong bills
 
 ### 5.1.1: 2026-12-26
 

@@ -2,10 +2,13 @@ import { ynabToken } from "@/lib/ynab/oauth";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { getYnabToken, getYnabBudgetId, getHouseholdSetting, getBudgetMode, budgetHoldBack } from "@/lib/household";
+import { getYnabToken, getYnabBudgetId, getHouseholdSetting, getBudgetMode } from "@/lib/household";
 import { DEFAULT_SUMMARY_INSTRUCTIONS } from "@/lib/ai/default-prompts";
 import { resolveDayInMonth, dateForDayInMonth, formatDate } from "@/lib/date-utils";
 import { cashFlowHistory, NOT_BUDGET_EXCLUDED } from "@/lib/budget-math";
+import { monthCommitments } from "@/lib/commitments";
+import { dashboardFor } from "@/lib/dashboard-for";
+import { receivedIncomeIds } from "@/lib/received-income";
 import { billDueInMonth } from "@/lib/bills";
 import { routineAnswer } from "@/lib/ai/routine";
 import { isTransferPayee } from "@/lib/transaction-utils";
@@ -129,8 +132,8 @@ export async function GET(request: Request) {
 
     // Get income sources and bills from DB
     const incomeSources = db
-      .prepare("SELECT name, amount, expected_day, is_active FROM income_sources WHERE is_active = 1 ORDER BY expected_day ASC")
-      .all() as { name: string; amount: number; expected_day: number; is_active: number }[];
+      .prepare("SELECT id, name, amount, expected_day, is_active FROM income_sources WHERE is_active = 1 ORDER BY expected_day ASC")
+      .all() as { id: number; name: string; amount: number; expected_day: number; is_active: number }[];
 
     const recurringBills = db
       .prepare("SELECT id, name, amount, due_day, is_active, COALESCE(cadence, 'monthly') AS cadence, due_month, COALESCE(interval_months, 1) AS interval_months FROM recurring_bills WHERE is_active = 1 ORDER BY due_day ASC")
@@ -143,10 +146,9 @@ export async function GET(request: Request) {
     for (const sub of subscriptionRows) {
       recurringBills.push({ id: sub.id + 10000, name: sub.name, amount: sub.amount, due_day: sub.due_day, is_active: 1, cadence: "monthly", due_month: sub.due_month, interval_months: sub.interval_months });
     }
-    // A yearly bill is an obligation only in its due month; the daily budget and the "bills due this
-    // month" totals must skip it the other months. currentMonth1/nextMonth1 gate that (1-12).
+    // A yearly bill is an obligation only in its due month (1-12); the "bills due this month" totals
+    // must skip it the other months.
     const currentMonth1 = now.getMonth() + 1;
-    const nextMonth1 = (now.getMonth() + 1) % 12 + 1;
     const dueThisMonth = recurringBills.filter((b) => billDueInMonth(b, currentMonth1));
 
     const billMatches = db
@@ -173,9 +175,11 @@ export async function GET(request: Request) {
       }).map((b) => b.id)
     );
 
-    const upcomingIncome = incomeSources
-      .filter((i) => resolveDayInMonth(i.expected_day, now.getFullYear(), now.getMonth()) > now.getDate())
-      .reduce((s, i) => s + i.amount, 0);
+    const received = receivedIncomeIds(db, billMonth);
+    const incomeComing = incomeSources.filter(
+      (i) => resolveDayInMonth(i.expected_day, now.getFullYear(), now.getMonth()) > now.getDate() && !received.has(i.id)
+    );
+    const upcomingIncome = incomeComing.reduce((s, i) => s + i.amount, 0);
 
     const totalExpectedMonthlyIncome = Math.max(monthIncomeTotal, incomeSources.reduce((s, i) => s + i.amount, 0));
 
@@ -207,11 +211,12 @@ export async function GET(request: Request) {
     const debtOverrideMap: Record<string, { interest_rate: number; minimum_payment: number; due_day: number }> = {};
     for (const o of debtOverrides) debtOverrideMap[o.ynab_account_id] = o;
 
+    const payments = new Map(monthCommitments(db, billMonth).debts.map((d) => [d.name, d.amount]));
     const debtAccounts: { name: string; balance: number; rate: number; payment: number; dueDay: number }[] = summary.accounts
       .filter((a: any) => a.type === "otherDebt" && a.balance < 0)
       .map((a: any) => {
         const override = debtOverrideMap[a.id];
-        return { name: a.name, balance: Math.abs(a.balance), rate: override?.interest_rate ?? 0, payment: override?.minimum_payment ?? 0, dueDay: override?.due_day ?? 0 };
+        return { name: a.name, balance: Math.abs(a.balance), rate: override?.interest_rate ?? 0, payment: payments.get(a.name) ?? 0, dueDay: override?.due_day ?? 0 };
       });
 
     // Get investment accounts with overrides
@@ -237,60 +242,14 @@ export async function GET(request: Request) {
     const projectedRemainingExpenses = Math.round(unpaidBillsAmount + (dailyDiscretionary * daysLeft));
     const projectedTotalExpenses = Math.round(monthActivity + projectedRemainingExpenses);
 
-    // Daily budget via shared cash flow simulation. resolveDay handles day 0 (= last day) and clamps
-    // any day past the month's end, so e.g. day 31 in June resolves to 30. dateOfDay/dateOfDayNextMonth
+    // The daily budget is the dashboard's own. resolveDay handles day 0 (= last day) and clamps any
+    // day past the month's end, so e.g. day 31 in June resolves to 30. dateOfDay/dateOfDayNextMonth
     // render a real calendar date so the prompt never carries an impossible date like 31.6.
+    const dailyBudget = dashboardFor(user.id).daily_budget.amount;
     const resolveDay = (day: number) => resolveDayInMonth(day, now.getFullYear(), now.getMonth());
     const dateOfDay = (day: number) => formatDate(dateForDayInMonth(day, now));
     const nextMonthFrom = new Date(now.getFullYear(), now.getMonth() + 1, 1);
     const dateOfDayNextMonth = (day: number) => formatDate(dateForDayInMonth(day, nextMonthFrom));
-    const { calculateDailyBudget } = await import("@/lib/daily-budget");
-
-    const incomeMatches = db
-      .prepare("SELECT source_id FROM monthly_matches WHERE source_type = 'income' AND month = ?")
-      .all(billMonth) as { source_id: number }[];
-    const matchedIncomeIds = new Set(incomeMatches.map((m) => m.source_id));
-
-    const incomeWithIds = db
-      .prepare("SELECT id, amount, expected_day FROM income_sources WHERE is_active = 1")
-      .all() as { id: number; amount: number; expected_day: number }[];
-
-    const allDebtItems = debtAccounts.map((d) => ({ amount: d.payment, dueDay: d.dueDay }));
-    const holdBack = budgetHoldBack(now);
-    const budgetParams = {
-      goodMonthLevel: holdBack.level,
-      dailyCap: holdBack.cap,
-      heldBackThisMonth: holdBack.heldBack,
-      balance: checkingSavings,
-      savingGoal,
-      today: daysPassed,
-      daysInMonth,
-      unpaidBills: dueThisMonth.filter((b) => !matchedBillIds.has(b.id)).map((b) => ({ amount: b.amount, dueDay: b.due_day })),
-      debts: allDebtItems,
-      unreceivedIncomes: incomeWithIds
-        .filter((i) => resolveDay(i.expected_day) > daysPassed && !matchedIncomeIds.has(i.id))
-        .map((i) => ({ amount: i.amount, expectedDay: i.expected_day })),
-      allIncomes: incomeWithIds.map((i) => ({ amount: i.amount, expectedDay: i.expected_day })),
-      // allBills feeds the window's next-month extension, so a yearly bill belongs here only when it
-      // is due next month.
-      allBills: recurringBills.filter((b) => billDueInMonth(b, nextMonth1)).map((b) => ({ amount: b.amount, dueDay: b.due_day })),
-      allDebts: allDebtItems,
-      resolveDay,
-    };
-    const billsSetting = getExcludedSetting("budget_include_bills") || "auto";
-    const budgetWithBills = calculateDailyBudget(budgetParams);
-    const budgetWithoutBills = calculateDailyBudget({ ...budgetParams, unpaidBills: [], debts: [] });
-    let dailyBudget: number;
-    if (billsSetting === "auto") {
-      const totalUnpaid = budgetParams.unpaidBills.reduce((s: number, b: { amount: number }) => s + b.amount, 0) + budgetParams.debts.reduce((s: number, d: { amount: number }) => s + d.amount, 0);
-      const thresholdNormal = parseInt(getExcludedSetting("budget_threshold_normal") || "30", 10);
-      const canAfford = checkingSavings > totalUnpaid && budgetWithBills.dailyBudget >= thresholdNormal;
-      dailyBudget = canAfford ? budgetWithBills.dailyBudget : budgetWithoutBills.dailyBudget;
-    } else if (billsSetting === "1") {
-      dailyBudget = budgetWithBills.dailyBudget;
-    } else {
-      dailyBudget = budgetWithoutBills.dailyBudget;
-    }
 
     const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     const weekday = weekdays[now.getDay()];
@@ -310,7 +269,7 @@ Pre-calculated analysis:
 - Current checking+savings balance: ${Math.round(checkingSavings)} euros
 - Days passed: ${daysPassed}, days left in month: ${daysLeft}
 - Income received so far: ${Math.round(monthIncomeTotal)} euros
-- Income still coming: ${Math.round(upcomingIncome)} euros (${incomeSources.filter((i) => resolveDay(i.expected_day) > now.getDate()).map((i) => `${i.name}: ${i.amount} euros on ${dateOfDay(i.expected_day)}`).join(", ") || "none"})
+- Income still coming: ${Math.round(upcomingIncome)} euros (${incomeComing.map((i) => `${i.name}: ${i.amount} euros on ${dateOfDay(i.expected_day)}`).join(", ") || "none"})
 - Total expected monthly income: ${totalExpectedMonthlyIncome} euros
 - Spending so far this month: ${Math.round(monthActivity)} euros
 - Of which fixed bills already paid: ${Math.round(paidBillsAmount)} euros

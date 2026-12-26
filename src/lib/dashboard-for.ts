@@ -4,6 +4,7 @@ import { NOT_BUDGET_EXCLUDED, cashFlowHistory } from "@/lib/budget-math";
 import { buildLocalFinancialData } from "@/lib/local-financial-data";
 import { buildDashboard, monthToReserveFor, type DashBill, type DashDebt, type DashIncome } from "@/lib/dashboard-model";
 import { monthCommitments } from "@/lib/commitments";
+import { receivedIncomeIds } from "@/lib/received-income";
 import { localDateIso } from "@/lib/date-utils";
 import { NOT_TRANSFER_PAYEE } from "./transaction-utils";
 
@@ -95,23 +96,14 @@ export function dashboardFor(userId: number) {
   const incomeRows = db
     .prepare("SELECT id, name, amount, expected_day, is_active FROM income_sources ORDER BY expected_day ASC")
     .all() as { id: number; name: string; amount: number; expected_day: number; is_active: number }[];
-  const manualReceived = new Map(
-    (db.prepare("SELECT income_id, is_received FROM income_manual_status WHERE month = ?").all(month) as {
-      income_id: number; is_received: number;
-    }[]).map((r) => [r.income_id, !!r.is_received])
-  );
-  const matchedIncome = new Set(
-    (db.prepare("SELECT source_id FROM monthly_matches WHERE source_type = 'income' AND month = ?").all(month) as {
-      source_id: number;
-    }[]).map((r) => r.source_id)
-  );
+  const received = receivedIncomeIds(db, month);
   const incomes: DashIncome[] = incomeRows.map((i) => ({
     id: i.id,
     name: i.name,
     amount: i.amount,
     expected_day: i.expected_day,
     is_active: !!i.is_active,
-    received: manualReceived.has(i.id) ? manualReceived.get(i.id)! : matchedIncome.has(i.id),
+    received: received.has(i.id),
   }));
 
   // Every figure the plan sets aside beyond the bills, read the same way the debts page reads it.
