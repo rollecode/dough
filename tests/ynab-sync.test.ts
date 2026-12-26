@@ -79,3 +79,14 @@ test("a purchase deleted in YNAB goes with its parts, also from last month", asy
   assert.deepEqual(db.prepare("SELECT ynab_transaction_id FROM monthly_matches").pluck().all(), ["kept"]);
   assert.deepEqual(ids(), ["kept", "split_kept_1"]);
 });
+
+test("an assignment taken back to 0 in YNAB goes to 0 here too", async () => {
+  db.prepare("INSERT OR IGNORE INTO categories (name, group_name) VALUES ('Trips', 'Group'), ('Idle', 'Group')").run();
+  const assigned = () => db.prepare("SELECT c.name, b.budgeted FROM monthly_category_budgets b JOIN categories c ON c.id = b.category_id WHERE c.name IN ('Trips', 'Idle')").raw().all();
+  months[thisMonth] = month({ categories: [category("Trips", 80), category("Idle", 0)] });
+  await sync();
+  assert.deepEqual(assigned(), [["Trips", 80]]);
+  months[thisMonth] = month({ categories: [category("Trips", 0), category("Idle", 0)] });
+  await sync();
+  assert.deepEqual(assigned(), [["Trips", 0]]);
+});

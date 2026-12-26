@@ -997,6 +997,16 @@ export function seedMonthlyBudgetsFromYnab(db: Database.Database, overwrite = fa
          ${conflict}`
       )
       .run();
+    if (overwrite) {
+      // An assignment taken back to 0 in YNAB; months never assigned stay without a row.
+      db.prepare(
+        `UPDATE monthly_category_budgets SET budgeted = 0, updated_at = datetime('now')
+         WHERE budgeted <> 0 AND EXISTS (
+           SELECT 1 FROM ynab_categories yc JOIN categories c ON c.name = yc.name
+           WHERE c.id = monthly_category_budgets.category_id AND yc.month = monthly_category_budgets.month AND yc.budgeted = 0
+         )`
+      ).run();
+    }
     if (res.changes > 0) {
       console.info("[db] Seeded monthly budgets from YNAB:", res.changes, overwrite ? "(overwrite)" : "(missing only)");
     }

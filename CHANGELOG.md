@@ -19,6 +19,7 @@
 * Fix overpaid loans shown as debt
 * Fix late contributions missing from investments
 * Fix old YNAB budgets returning after a restart
+* Fix YNAB sync keeping assignments set back to 0
 
 ### 5.1.1: 2026-12-26
 
