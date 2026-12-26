@@ -21,6 +21,7 @@
 * Fix old YNAB budgets returning after a restart
 * Fix YNAB sync keeping assignments set back to 0
 * Fix opening balances ignored before the first assignment
+* Fix deleting a category losing its opening balance
 
 ### 5.1.1: 2026-12-26
 

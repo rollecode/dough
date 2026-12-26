@@ -1,10 +1,16 @@
 import { getDb } from "./db";
 import { eventBus } from "./event-bus";
+import { walkCategory } from "./budget-math";
 
 // Category and category-target writes, shared by the session-authed /api/categories and /api/targets
 // routes and the key-authed /api/v1/categories routes so both mutate identically. A category is
 // referenced by name in the transactions ledger, so a rename rewrites that history; a delete either
 // reassigns transactions to another category (merging monthly budgets) or removes an empty one.
+
+interface CategoryRef {
+  id: number;
+  name: string;
+}
 
 export interface CategoryCreate {
   name: string;
@@ -96,6 +102,21 @@ export function updateCategory(p: CategoryUpdate): { found: boolean } | { error:
   return { found: true };
 }
 
+// Two categories becoming one: the opening balances join, counted from the later of their months
+// with what each category had by then. Call before the rows themselves move.
+function mergeOpeningBalances(from: CategoryRef, into: CategoryRef): void {
+  const db = getDb();
+  const month = db.prepare("SELECT MAX(anchor_month) FROM category_opening_balances WHERE category_id IN (?, ?)").pluck().get(from.id, into.id) as string | null;
+  if (!month) return;
+
+  const carried = [from, into].reduce((sum, c) => sum + walkCategory(db, c.id, c.name, month).carryInto, 0);
+  db.prepare(
+    "INSERT INTO category_opening_balances (category_id, anchor_month, balance) VALUES (?, ?, ?) " +
+      "ON CONFLICT(category_id) DO UPDATE SET anchor_month = excluded.anchor_month, balance = excluded.balance, updated_at = datetime('now')"
+  ).run(into.id, month, Math.round(carried * 100) / 100);
+  console.info("[categories] Merged the opening balance of", from.id, "into", into.id);
+}
+
 export function deleteCategory(p: { id: number; reassign_to?: number | string | null }): { found: boolean; reassigned?: number } | { error: string; code?: number } {
   if (!p.id) return { error: "ID required", code: 400 };
   const db = getDb();
@@ -114,6 +135,7 @@ export function deleteCategory(p: { id: number; reassign_to?: number | string | 
 
   const run = db.transaction(() => {
     if (targetName) {
+      mergeOpeningBalances({ id: p.id, name: cat.name }, { id: Number(p.reassign_to), name: targetName });
       const res = db.prepare("UPDATE transactions SET category = ? WHERE category = ?").run(targetName, cat.name);
       console.info("[categories] Reassigned", res.changes, "transactions from", cat.name, "to", targetName);
       const merged = db.prepare(
