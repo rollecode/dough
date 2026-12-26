@@ -136,6 +136,24 @@ function applyUpdate(userId: number, sent: LocalTransactionUpdate): { found: boo
   db.prepare("UPDATE ynab_accounts SET balance = balance - ? WHERE id = ?").run(prev.amount, prev.account_id);
   db.prepare("UPDATE ynab_accounts SET balance = balance + ? WHERE id = ?").run(signed, newAccount);
 
+  // Amount and category belong to one part of a split; the rest describes the whole purchase.
+  for (const part of merges ? [] : rows.filter((row) => row.ynab_id !== params.transaction_id)) {
+    const changed = <T>(before: T, after: T, own: T) => (after === before ? own : after);
+    const account = changed(prev.account_id, newAccount, part.account_id);
+    db.prepare("UPDATE transactions SET payee = ?, memo = ?, account_id = ?, date = ?, budget_excluded = ? WHERE ynab_id = ?").run(
+      changed(prev.payee, newPayee, part.payee),
+      changed(prev.memo || "", newMemo, part.memo || ""),
+      account,
+      changed(prev.date, newDate, part.date),
+      changed(prev.budget_excluded, newExcluded, part.budget_excluded),
+      part.ynab_id
+    );
+    if (account !== part.account_id) {
+      db.prepare("UPDATE ynab_accounts SET balance = balance - ? WHERE id = ?").run(part.amount, part.account_id);
+      db.prepare("UPDATE ynab_accounts SET balance = balance + ? WHERE id = ?").run(part.amount, account);
+    }
+  }
+
   // Learn this payee as an internal-transfer payee so future Synci imports with the same payee
   // are recognized as transfers, not income. Skip the generic transfer descriptors.
   if (newCategory === INTERNAL_TRANSFER_CATEGORY) {

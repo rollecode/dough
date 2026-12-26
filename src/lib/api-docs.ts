@@ -249,7 +249,7 @@ export const SECTIONS: Section[] = [
         path: "/transactions/update",
         scope: "write",
         localOnly: true,
-        summary: "Patch one transaction. Only the fields sent change.",
+        summary: "Patch one transaction. Only the fields sent change. On a split one, amount and category change the part sent and the other fields change all parts; the first part's id with the whole amount and a category undoes the split.",
         body: [
           { name: "transaction_id", type: "string", required: true, description: "The id the read endpoints return." },
           { name: "amount", type: "number", description: "Absolute value; inflow true stores it positive." },

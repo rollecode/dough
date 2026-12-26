@@ -151,3 +151,25 @@ test("a part's own amount can change, and deleting it deletes the purchase", () 
   assert.deepEqual(parts(account), []);
   assert.equal(balance(account), 1000);
 });
+
+test("parts keep the purchase's exclude and cleared marks", () => {
+  const { id, account } = purchase(40);
+  db.prepare("UPDATE transactions SET budget_excluded = 1, cleared = 'uncleared', approved = 0 WHERE ynab_id = ?").run(id);
+  splitTransaction(1, id, lines(["Food", 25], ["Gifts", 15]));
+  const marks = db.prepare("SELECT DISTINCT budget_excluded, cleared, approved FROM transactions WHERE account_id = ?").all(account);
+  assert.deepEqual(marks.map((m) => ({ ...(m as object) })), [{ budget_excluded: 1, cleared: "uncleared", approved: 0 }]);
+});
+
+test("an edit to a split purchase reaches all its parts", () => {
+  const { id, account } = purchase(40);
+  const other = purchase(10).account;
+  splitTransaction(1, id, lines(["Food", 25], ["Gifts", 15]));
+  updateLocalTransaction(1, { transaction_id: id, account_id: other, date: "2026-09-30", payee_name: "Market", memo: "Trip", budget_excluded: true });
+  assert.equal(balance(account), 1000);
+  assert.equal(balance(other), 950);
+  const rows = db.prepare("SELECT date, payee, memo, account_id, budget_excluded FROM transactions WHERE split_group = ?").all(id);
+  assert.equal(rows.length, 2);
+  for (const row of rows) {
+    assert.deepEqual({ ...(row as object) }, { date: "2026-09-30", payee: "Market", memo: "Trip", account_id: other, budget_excluded: 1 });
+  }
+});
