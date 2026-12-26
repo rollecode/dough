@@ -5,7 +5,7 @@ import { buildLocalFinancialData } from "@/lib/local-financial-data";
 import { buildDashboard, monthToReserveFor, type DashBill, type DashDebt, type DashIncome } from "@/lib/dashboard-model";
 import { monthCommitments } from "@/lib/commitments";
 import { receivedIncomeIds } from "@/lib/received-income";
-import { localDateIso } from "@/lib/date-utils";
+import { lastMonthSameDayEnd, localDateIso } from "@/lib/date-utils";
 import { NOT_TRANSFER_PAYEE } from "./transaction-utils";
 
 // Everything the dashboard shows, in one call: the daily budget and why it
@@ -122,15 +122,13 @@ export function dashboardFor(userId: number) {
     "AND category != 'Inflow: Ready to Assign' AND category != '' AND " + NOT_BUDGET_EXCLUDED;
   const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const lastMonthStart = `${lastMonthDate.getFullYear()}-${String(lastMonthDate.getMonth() + 1).padStart(2, "0")}-01`;
-  const lastMonthSameDay = new Date(lastMonthDate.getFullYear(), lastMonthDate.getMonth(), now.getDate() + 1);
-  const lastMonthSameDayStr = `${lastMonthSameDay.getFullYear()}-${String(lastMonthSameDay.getMonth() + 1).padStart(2, "0")}-${String(lastMonthSameDay.getDate()).padStart(2, "0")}`;
 
   const thisMonthByCategory = db
     .prepare(`SELECT category, SUM(ABS(amount)) AS total FROM transactions WHERE date >= ? AND ${TREND_FILTER} GROUP BY category`)
     .all(`${month}-01`) as { category: string; total: number }[];
   const lastMonthByCategory = db
     .prepare(`SELECT category, SUM(ABS(amount)) AS total FROM transactions WHERE date >= ? AND date < ? AND ${TREND_FILTER} GROUP BY category`)
-    .all(lastMonthStart, lastMonthSameDayStr) as { category: string; total: number }[];
+    .all(lastMonthStart, lastMonthSameDayEnd(now)) as { category: string; total: number }[];
 
   const thisMonthMap = new Map(thisMonthByCategory.map((r) => [r.category, r.total]));
   const lastMonthMap = new Map(lastMonthByCategory.map((r) => [r.category, r.total]));

@@ -41,6 +41,7 @@
 * Fix debts that never clear shown as 10 years
 * Fix reordering debts dropping payments set in the budget
 * Fix saved net worth and its forecast leaving out cash accounts
+* Fix month comparison counting this month's days in last month
 
 ### 5.1.1: 2026-12-26
 

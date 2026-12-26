@@ -31,6 +31,14 @@ export function localDateIso(d: Date = new Date()): string {
   return `${y}-${m}-${day}`;
 }
 
+// The day after last month's same day, never past the end of last month: a range up to but not
+// including it holds as many days as this month has run, or the whole shorter month.
+export function lastMonthSameDayEnd(now: Date): string {
+  const nextDay = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate() + 1);
+  const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  return localDateIso(nextDay < thisMonth ? nextDay : thisMonth);
+}
+
 // Heading for a day group in a transaction list: today/yesterday, else weekday + d.M.yyyy.
 export function dayHeading(dateStr: string, locale: string = "en"): string {
   const date = parseISO(dateStr);
