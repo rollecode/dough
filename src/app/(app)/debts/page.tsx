@@ -336,9 +336,9 @@ export default function DebtsPage() {
     .sort((a, b) => b.date.localeCompare(a.date));
   const totalMonthly = debts.reduce((s, d) => s + (d.minimumPayment || d.monthlyTarget), 0);
 
-  const snowball = calculatePayoff(debts, extraPayment, (a, b) => a.balance - b.balance);
+  const snowball = calculatePayoff(debts, extraPayment, (a, b) => a.balance - b.balance, locale);
   const atCurrentPayments = calculatePayoff(debts, 0, (a, b) => a.balance - b.balance);
-  const avalanche = calculatePayoff(debts, extraPayment, (a, b) => b.interestRate - a.interestRate);
+  const avalanche = calculatePayoff(debts, extraPayment, (a, b) => b.interestRate - a.interestRate, locale);
 
   if (loading) {
     return (

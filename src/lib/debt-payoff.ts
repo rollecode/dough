@@ -24,7 +24,9 @@ export const HORIZON_MONTHS = 120;
 export function calculatePayoff(
   debts: PayoffDebt[],
   extraPayment: number,
-  sortFn: (a: PayoffDebt, b: PayoffDebt) => number
+  sortFn: (a: PayoffDebt, b: PayoffDebt) => number,
+  // The iPhone app reads the English names from the API, so they stay the default.
+  locale = "en"
 ): Payoff {
   if (debts.length === 0) return { timeline: [], months: 0, totalInterest: 0 };
 
@@ -66,10 +68,10 @@ export function calculatePayoff(
         balances[i] = 0;
       }
     }
-    const date = new Date();
-    date.setMonth(date.getMonth() + month);
+    const now = new Date();
+    const date = new Date(now.getFullYear(), now.getMonth() + month, 1);
     timeline.push({
-      month: date.toLocaleDateString("en", { month: "short", year: "2-digit" }),
+      month: date.toLocaleDateString(locale, { month: "short", year: "2-digit" }),
       total: Math.round(balances.reduce((s, b) => s + b, 0)),
     });
     month++;

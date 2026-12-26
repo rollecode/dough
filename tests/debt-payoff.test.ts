@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { snowball, avalanche } from "@/lib/debt-payoff";
+import { calculatePayoff, snowball, avalanche } from "@/lib/debt-payoff";
 
 const debts = [
   { balance: 1810, interestRate: 0, minimumPayment: 100 },
@@ -26,4 +26,17 @@ test("interest still makes it longer than the balance alone", () => {
   const withInterest = debts.map((d) => ({ ...d, interestRate: 20 }));
   assert.ok(snowball(withInterest).months >= snowball(debts).months);
   assert.ok(snowball(withInterest).totalInterest > 0);
+});
+
+test("the months are named in the reader's language, English for the API", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 11, 26) });
+  const byBalance = (a: { balance: number }, b: { balance: number }) => a.balance - b.balance;
+  assert.equal(calculatePayoff(debts, 0, byBalance, "fi").timeline[0].month, "joulu 26");
+  assert.equal(snowball(debts).timeline[0].month, "Dec 26");
+});
+
+test("a payoff counted on the 31st names each month once", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 11, 31) });
+  const months = snowball(debts).timeline.map((p) => p.month);
+  assert.deepEqual(months.slice(0, 4), ["Dec 26", "Jan 27", "Feb 27", "Mar 27"]);
 });
