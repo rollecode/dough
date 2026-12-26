@@ -1,6 +1,7 @@
 import { apiRoute } from "@/lib/api-v1";
 import { getDb } from "@/lib/db";
 import { cashFlowHistory } from "@/lib/budget-math";
+import { monthCommitments } from "@/lib/commitments";
 import { owedOn } from "@/lib/debt-payoff";
 import { netWorthProjection } from "@/lib/net-worth-projection";
 import { liveNetWorth, netWorthHistory } from "@/lib/net-worth-history";
@@ -25,15 +26,15 @@ export const GET = apiRoute("read", () => {
 
   const debts = db
     .prepare(
-      "SELECT a.balance, COALESCE(o.interest_rate, 0) AS interest_rate, " +
-        "COALESCE(o.minimum_payment, 0) AS minimum_payment FROM ynab_accounts a " +
+      "SELECT a.name, a.balance, COALESCE(o.interest_rate, 0) AS interest_rate FROM ynab_accounts a " +
         "LEFT JOIN debt_overrides o ON o.ynab_account_id = a.id " +
         "WHERE a.type = 'otherDebt' AND a.closed = 0"
     )
-    .all() as { balance: number; interest_rate: number; minimum_payment: number }[];
+    .all() as { name: string; balance: number; interest_rate: number }[];
 
   const now = new Date();
   const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const payments = new Map(monthCommitments(db, month).debts.map((d) => [d.name, d.amount]));
   const projection = netWorthProjection({
     currentNetWorth: current.net_worth,
     investments: investments.map((i) => ({
@@ -44,7 +45,7 @@ export const GET = apiRoute("read", () => {
     debts: debts.map((d) => ({
       balance: owedOn(d.balance),
       interestRate: d.interest_rate,
-      minimumPayment: d.minimum_payment,
+      minimumPayment: payments.get(d.name) ?? 0,
       monthlyTarget: 0,
     })),
     // Whole months only, which is what cashFlowHistory before this month gives.

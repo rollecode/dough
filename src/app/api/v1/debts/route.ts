@@ -76,7 +76,7 @@ export const GET = apiRoute("read", (request) => {
       name: d.name,
       balance,
       interest_rate: d.interest_rate ?? 0,
-      minimum_payment: d.minimum_payment ?? (matching ? Math.abs(matching.budgeted) : 0),
+      minimum_payment: d.minimum_payment || (matching ? Math.abs(matching.budgeted) : 0),
       due_day: d.due_day ?? 0,
       original_amount: original,
       suggested_original: suggested,

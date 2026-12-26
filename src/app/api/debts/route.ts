@@ -104,7 +104,7 @@ export async function GET() {
         name: a.name,
         balance,
         interestRate: override?.interest_rate ?? 0,
-        minimumPayment: override?.minimum_payment ?? monthlyTarget,
+        minimumPayment: override?.minimum_payment || monthlyTarget,
         dueDay: override?.due_day ?? 0,
         monthlyTarget,
         monthlyPayment: paidThisMonth,

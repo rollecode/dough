@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import { getDb } from "@/lib/db";
 import { GET as webDebts } from "@/app/api/debts/route";
 import { GET as apiDebts } from "@/app/api/v1/debts/route";
+import { GET as apiNetWorth } from "@/app/api/v1/net-worth/route";
+import { localDateIso } from "@/lib/date-utils";
+import { reorderDebts } from "@/lib/debts-write";
 
 const db = getDb();
 db.prepare("INSERT OR IGNORE INTO users (id, email, password_hash) VALUES (1, 'd@example.com', 'x')").run();
@@ -32,4 +35,25 @@ test("a debt its payments never clear has no debt-free month", async () => {
   const api = await readDebts();
   assert.deepEqual([api.months_to_debt_free, api.months_to_debt_free_at_minimums], [null, null]);
   db.prepare("DELETE FROM ynab_accounts WHERE id = ?").run(id);
+});
+
+test("reordering the debts keeps a payment that comes from the budget", async () => {
+  const month = localDateIso().slice(0, 7);
+  addDebt("Boat", -3000);
+  const category = db.prepare("INSERT INTO categories (name, debt_account_id) VALUES ('Boat loan', 'Boat')").run().lastInsertRowid;
+  db.prepare("INSERT INTO monthly_category_budgets (category_id, month, budgeted) VALUES (?, ?, 300)").run(category, month);
+  const payments = async () => {
+    const web = await (await webDebts()).json();
+    const api = await readDebts();
+    const net = await (await apiNetWorth(await apiRequest("/api/v1/net-worth"))).json();
+    return [
+      web.debts.find((d: { name: string }) => d.name === "Boat").minimumPayment,
+      api.debts.find((d: { name: string }) => d.name === "Boat").minimum_payment,
+      net.projection.timeline[1].netWorth,
+    ];
+  };
+  const before = await payments();
+  assert.deepEqual(before, [300, 300, 325]);
+  reorderDebts(["Boat", "Car", "Overpaid"]);
+  assert.deepEqual(await payments(), before);
 });
