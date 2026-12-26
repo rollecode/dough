@@ -2,6 +2,8 @@
 // each move on their own rules and are added up again every year. Shared, because the browser and
 // the phone drew the same chart from two copies of this once.
 
+import { payMonth } from "./debt-payoff";
+
 export interface ProjectionInvestment {
   balance: number;
   monthlyContribution: number;
@@ -17,7 +19,6 @@ export interface ProjectionDebt {
 
 export interface ProjectionInput {
   currentNetWorth: number;
-  cash: number;
   investments: ProjectionInvestment[];
   debts: ProjectionDebt[];
   // Whole months only: a month still running would drag the average down.
@@ -43,7 +44,7 @@ const FALLBACK_DEBT_PAYMENT = 50;
 const PROJECTION_YEARS = 20;
 
 export function netWorthProjection(input: ProjectionInput): Projection {
-  const { currentNetWorth, cash: startingCash, investments, debts, monthlyHistory, currentYear } = input;
+  const { currentNetWorth, investments, debts, monthlyHistory, currentYear } = input;
   const years = input.years ?? PROJECTION_YEARS;
 
   const investValue = investments.reduce((s, i) => s + i.balance, 0);
@@ -64,51 +65,33 @@ export function netWorthProjection(input: ProjectionInput): Projection {
     ? monthlyHistory.reduce((s, h) => s + (h.income - h.expenses), 0) / monthlyHistory.length
     : 0;
 
-  const simDebts = debts
-    .map((d) => ({
-      bal: d.balance,
-      rate: (d.interestRate || 0) / 100 / 12,
-      pay: d.minimumPayment || d.monthlyTarget || FALLBACK_DEBT_PAYMENT,
-    }))
-    .sort((a, b) => a.bal - b.bal);
+  // Smallest first. A debt with nothing left has no payment to free.
+  const open = debts.filter((d) => d.balance > 0).sort((a, b) => a.balance - b.balance);
+  const balances = open.map((d) => d.balance);
+  const rates = open.map((d) => (d.interestRate || 0) / 100 / 12);
+  const payments = open.map((d) => d.minimumPayment || d.monthlyTarget || FALLBACK_DEBT_PAYMENT);
+  const debtPayments = payments.reduce((s, p) => s + p, 0);
+  const owed = () => balances.reduce((s, b) => s + b, 0);
 
   const timeline: ProjectionPoint[] = [
     { year: String(currentYear), netWorth: Math.round(currentNetWorth), baseline: Math.round(currentNetWorth) },
   ];
 
-  let cash = startingCash;
+  // Everything that is neither an investment nor a debt, whatever the account is called.
+  let cash = currentNetWorth - investValue + owed();
   let compounded = investValue;
   let contributedOnly = investValue;
 
   for (let year = 1; year <= years; year++) {
     for (let month = 0; month < 12; month++) {
-      cash += monthlyCashChange;
-
-      if (simDebts.every((d) => d.bal <= 0)) {
-        // Nothing left to service, so those payments stay put.
-        cash += simDebts.reduce((s, d) => s + d.pay, 0);
-      } else {
-        let extra = 0;
-        const smallestOpen = simDebts.find((d) => d.bal > 0);
-        for (const debt of simDebts) {
-          if (debt.bal <= 0) {
-            extra += debt.pay;
-            continue;
-          }
-          const interest = debt.bal * debt.rate;
-          let payment = debt.pay + (debt === smallestOpen ? extra : 0);
-          payment = Math.min(payment, debt.bal + interest);
-          debt.bal = debt.bal + interest - payment;
-          if (debt.bal < 1) debt.bal = 0;
-          extra = 0;
-        }
-      }
+      // The debt payments are already in the cash change; what no debt needs comes back to cash.
+      cash += monthlyCashChange + payMonth(balances, rates, payments, debtPayments).left;
 
       compounded = compounded * (1 + monthlyReturn) + monthlyInvestContrib;
       contributedOnly += monthlyInvestContrib;
     }
 
-    const debtLeft = simDebts.reduce((s, d) => s + Math.max(0, d.bal), 0);
+    const debtLeft = owed();
     timeline.push({
       year: String(currentYear + year),
       netWorth: Math.round(cash + compounded - debtLeft),

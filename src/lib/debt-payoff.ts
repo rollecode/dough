@@ -24,6 +24,36 @@ const ASSUMED_MINIMUM = 50;
 // Ten years. Past that the answer is "not on these payments", not a longer number.
 export const HORIZON_MONTHS = 120;
 
+// One month of a set of debts, in order: interest, each open debt's minimum, then the rest of the pool
+// to the first open debts. Changes the balances; `left` is what no debt needed any more.
+export function payMonth(balances: number[], rates: number[], minimums: number[], pool: number): { interest: number; left: number } {
+  let totalInterest = 0;
+  for (let i = 0; i < balances.length; i++) {
+    if (balances[i] <= 0) {
+      continue;
+    }
+    const interest = balances[i] * rates[i];
+    totalInterest += interest;
+    balances[i] += interest;
+  }
+
+  let left = pool;
+  for (const limits of [minimums, balances]) {
+    for (let i = 0; i < balances.length; i++) {
+      const payment = Math.min(limits[i], balances[i], left);
+      balances[i] -= payment;
+      left -= payment;
+    }
+  }
+
+  for (let i = 0; i < balances.length; i++) {
+    if (balances[i] < 1) {
+      balances[i] = 0;
+    }
+  }
+  return { interest: totalInterest, left };
+}
+
 export function calculatePayoff(
   debts: PayoffDebt[],
   extraPayment: number,
@@ -46,31 +76,7 @@ export function calculatePayoff(
   const monthlyPool = minPayments.reduce((s, p) => s + p, 0) + extraPayment;
 
   while (balances.some((b) => b > 0) && month < HORIZON_MONTHS) {
-    for (let i = 0; i < balances.length; i++) {
-      if (balances[i] <= 0) {
-        continue;
-      }
-      const interest = balances[i] * rates[i];
-      totalInterest += interest;
-      balances[i] += interest;
-    }
-
-    let pool = monthlyPool;
-    for (let i = 0; i < balances.length; i++) {
-      const payment = Math.min(minPayments[i], balances[i], pool);
-      balances[i] -= payment;
-      pool -= payment;
-    }
-    for (let i = 0; i < balances.length && pool > 0; i++) {
-      const payment = Math.min(balances[i], pool);
-      balances[i] -= payment;
-      pool -= payment;
-    }
-    for (let i = 0; i < balances.length; i++) {
-      if (balances[i] < 1) {
-        balances[i] = 0;
-      }
-    }
+    totalInterest += payMonth(balances, rates, minPayments, monthlyPool).interest;
     const now = new Date();
     const date = new Date(now.getFullYear(), now.getMonth() + month, 1);
     timeline.push({

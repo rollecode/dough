@@ -36,7 +36,6 @@ export const GET = apiRoute("read", () => {
   const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const projection = netWorthProjection({
     currentNetWorth: current.net_worth,
-    cash: current.checking + current.savings,
     investments: investments.map((i) => ({
       balance: i.balance,
       monthlyContribution: i.monthly_contribution,

@@ -69,7 +69,6 @@ export default function NetWorthPage() {
       const thisMonth = `${now2.getFullYear()}-${String(now2.getMonth() + 1).padStart(2, "0")}`;
       setNwProjection(netWorthProjection({
         currentNetWorth: latestSnap?.net_worth || 0,
-        cash: latestSnap ? latestSnap.checking + latestSnap.savings : 0,
         investments: investData.investments || [],
         debts: debtData.debts || [],
         // A month still running would drag the average down.

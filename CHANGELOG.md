@@ -37,6 +37,7 @@
 * Fix Dougie's daily budget differing from the dashboard
 * Fix must-pay subscriptions missing from the web dashboard's budget
 * Fix settings showing bills always included when set to auto
+* Fix paid debts' payments vanishing from the net worth forecast
 
 ### 5.1.1: 2026-12-26
 
