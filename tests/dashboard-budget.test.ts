@@ -66,3 +66,13 @@ test("a closed investment account adds no monthly contribution", () => {
   db.prepare("UPDATE ynab_accounts SET closed = 1 WHERE id = 'Fund'").run();
   assert.equal(monthCommitments(db, "2027-03").investmentMonthly, 0);
 });
+
+test("a loan due on the last day of the month is reserved once, as with day 31", () => {
+  addAccount("Bank", "checking", 1400);
+  addDebt(-9000, 200, 0);
+  at("2026-12-20");
+  assert.equal(today(), 85.71);
+  mock.timers.reset();
+  at("2026-12-31");
+  assert.equal(today(), 100);
+});

@@ -420,16 +420,22 @@ export function buildDashboard(input: DashboardInput): DashboardModel {
   const curMonth1 = now.getMonth() + 1;
   const nxtMonth1 = ((now.getMonth() + 1) % 12) + 1;
 
-  const unpaidBills = bills
-    .filter((b) => b.is_active && !b.is_paid && billDueInMonth(b, curMonth1))
-    .map((b) => ({ amount: b.amount, dueDay: b.due_day }));
-  const priorityBills = bills
-    .filter((b) => b.is_active && !b.is_paid && b.is_priority && billDueInMonth(b, curMonth1))
-    .map((b) => ({ amount: b.amount, dueDay: b.due_day }));
-  const allPriorityBills = bills
-    .filter((b) => b.is_active && b.is_priority && billDueInMonth(b, nxtMonth1))
-    .map((b) => ({ amount: b.amount, dueDay: b.due_day }));
-  const priorityDebts = debts.filter((d) => d.isPriority);
+  // The bills and debt payments of this month and the next, day 0 turned into that month's last day.
+  const obligations = (mustPayOnly: boolean) => {
+    const owedBills = bills.filter((b) => b.is_active && (b.is_priority || !mustPayOnly));
+    const owedDebts = debts.filter((d) => d.isPriority || !mustPayOnly);
+    const daysNextMonth = new Date(now.getFullYear(), now.getMonth() + 2, 0).getDate();
+    return {
+      unpaidBills: owedBills
+        .filter((b) => !b.is_paid && billDueInMonth(b, curMonth1))
+        .map((b) => ({ amount: b.amount, dueDay: b.due_day || daysInMonth })),
+      debts: owedDebts.map((d) => ({ amount: d.left, dueDay: d.dueDay || daysInMonth })),
+      allBills: owedBills
+        .filter((b) => billDueInMonth(b, nxtMonth1))
+        .map((b) => ({ amount: b.amount, dueDay: b.due_day || daysNextMonth })),
+      allDebts: owedDebts.map((d) => ({ amount: d.amount, dueDay: d.dueDay || daysNextMonth })),
+    };
+  };
 
   // Today's spending is added back so the simulation starts from the start-of-day balance: today's
   // budget then sticks, and an overspend carries into the following days instead of vanishing.
@@ -443,32 +449,21 @@ export function buildDashboard(input: DashboardInput): DashboardModel {
     goodMonthLevel,
     dailyCap,
     heldBackThisMonth,
-    unpaidBills,
-    debts: debts.map((d) => ({ amount: d.left, dueDay: d.dueDay })),
+    ...obligations(false),
     unreceivedIncomes: unreceived.map((i) => ({ amount: i.amount, expectedDay: i.expected_day })),
     allIncomes: activeIncomes.map((i) => ({ amount: i.amount, expectedDay: i.expected_day })),
-    allBills: bills
-      .filter((b) => b.is_active && billDueInMonth(b, nxtMonth1))
-      .map((b) => ({ amount: b.amount, dueDay: b.due_day })),
-    allDebts: debts.map((d) => ({ amount: d.amount, dueDay: d.dueDay })),
     resolveDay,
   };
 
   const withBills = calculateDailyBudget(budgetParams);
-  const withoutBills = calculateDailyBudget({
-    ...budgetParams,
-    unpaidBills: priorityBills,
-    debts: priorityDebts.map((d) => ({ amount: d.left, dueDay: d.dueDay })),
-    allBills: allPriorityBills,
-    allDebts: priorityDebts.map((d) => ({ amount: d.amount, dueDay: d.dueDay })),
-  });
+  const withoutBills = calculateDailyBudget({ ...budgetParams, ...obligations(true) });
 
   // Auto: include the bills only when the balance covers them and the day still leaves something to
   // live on. Otherwise the honest answer is the budget with the bills delayed.
   let useBills: boolean;
   if (budgetIncludeBills === "auto") {
     const totalUnpaid =
-      unpaidBills.reduce((s, b) => s + b.amount, 0) + debts.reduce((s, d) => s + d.left, 0);
+      budgetParams.unpaidBills.reduce((s, b) => s + b.amount, 0) + debts.reduce((s, d) => s + d.left, 0);
     useBills = availableBalance + todaySpent > totalUnpaid && withBills.dailyBudget >= thresholds.normal;
   } else {
     useBills = budgetIncludeBills === true;
@@ -494,13 +489,7 @@ export function buildDashboard(input: DashboardInput): DashboardModel {
   const tomorrowBudget = (
     useBills
       ? calculateDailyBudget(tomorrowParams)
-      : calculateDailyBudget({
-          ...tomorrowParams,
-          unpaidBills: priorityBills,
-          debts: priorityDebts.map((d) => ({ amount: d.left, dueDay: d.dueDay })),
-          allBills: allPriorityBills,
-          allDebts: priorityDebts.map((d) => ({ amount: d.amount, dueDay: d.dueDay })),
-        })
+      : calculateDailyBudget({ ...tomorrowParams, ...obligations(true) })
   ).dailyBudget;
 
   const nextIncomeSource = [...unreceived].sort(
