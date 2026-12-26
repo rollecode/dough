@@ -112,6 +112,7 @@ export default function TransactionsPage() {
   const [editSaving, setEditSaving] = useState(false);
   const [splitMode, setSplitMode] = useState(false);
   const [splitLines, setSplitLines] = useState<{ category: string; amount: string }[]>([]);
+  const openedRef = useRef<{ tx: typeof editTx; excluded: boolean }>({ tx: null, excluded: false });
   const [editError, setEditError] = useState("");
   const [visibleCount, setVisibleCount] = useState(50);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -164,12 +165,41 @@ export default function TransactionsPage() {
     setEditError(reason || (locale === "fi" ? "Tallennus ei onnistunut" : "Saving failed"));
   };
 
+  const saveFields = async (tx: NonNullable<typeof editTx>, category: string, transferTo?: string) => {
+    // Income is stored positive (Ready to Assign); a transfer keeps its current sign and the
+    // internal-transfer category; an expense keeps the picked category and stays negative.
+    const inflow = editType === "income" ? true : editType === "transfer" ? tx.amount >= 0 : false;
+    const res = await fetch("/api/ynab/transaction", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        transaction_id: tx.id,
+        amount: Math.abs(parseFloat(String(tx.amount))),
+        payee_name: tx.payee,
+        memo: tx.memo || "",
+        account_id: tx.account_id,
+        date: tx.date,
+        category,
+        inflow,
+        transfer_account_id: transferTo,
+        budget_excluded: editExcluded,
+      }),
+    });
+    return res.json();
+  };
+
   const handleEditSave = async () => {
     if (!editTx) return;
     setEditSaving(true);
     setEditError("");
     try {
       if (savesSplit) {
+        // The split itself only carries its lines, so other edits are saved first.
+        const { tx, excluded } = openedRef.current;
+        if (editTx !== tx || editExcluded !== excluded) {
+          const saved = await saveFields(editTx, usableSplits[0].category);
+          if (!saved.success) { saveFailed(saved.error); return; }
+        }
         const res = await fetch("/api/ynab/transaction/split", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -183,31 +213,12 @@ export default function TransactionsPage() {
         else saveFailed(result.error);
         return;
       }
-      // Income is stored positive (Ready to Assign); a transfer keeps its current sign and the
-      // internal-transfer category; an expense keeps the picked category and stays negative.
-      const inflow = editType === "income" ? true : editType === "transfer" ? editTx.amount >= 0 : false;
       const category = editType === "income"
         ? "Inflow: Ready to Assign"
         : editType === "transfer"
         ? "Internal transfer"
         : (splitMode ? (usableSplits[0]?.category ?? editTx.category) : editTx.category);
-      const res = await fetch("/api/ynab/transaction", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          transaction_id: editTx.id,
-          amount: Math.abs(parseFloat(String(editTx.amount))),
-          payee_name: editTx.payee,
-          memo: editTx.memo || "",
-          account_id: editTx.account_id,
-          date: editTx.date,
-          category,
-          inflow,
-          transfer_account_id: editType === "transfer" && editTransferTo ? editTransferTo : undefined,
-          budget_excluded: editExcluded,
-        }),
-      });
-      const result = await res.json();
+      const result = await saveFields(editTx, category, editType === "transfer" && editTransferTo ? editTransferTo : undefined);
       if (result.success) {
         console.info("[transactions] Edit saved for", editTx.id);
         setEditTx(null);
@@ -300,7 +311,9 @@ export default function TransactionsPage() {
   const openEditor = (tx: Entry) => {
     const txIsTransfer = isTransfer(tx.payee, tx.category);
     setEditError("");
-    setEditTx({ id: tx.id, payee: tx.payee, amount: tx.amount, category: tx.category, memo: tx.memo, account_id: tx.account_id || "", date: tx.date });
+    const opened = { id: tx.id, payee: tx.payee, amount: tx.amount, category: tx.category, memo: tx.memo, account_id: tx.account_id || "", date: tx.date };
+    openedRef.current = { tx: opened, excluded: !!tx.excluded };
+    setEditTx(opened);
     setEditType(txIsTransfer ? "transfer" : tx.amount > 0 ? "income" : "expense");
     setEditTransferTo(txIsTransfer ? counterpartIdFor(tx.payee) : "");
     setEditExcluded(!!tx.excluded);

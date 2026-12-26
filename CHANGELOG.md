@@ -6,6 +6,7 @@
 * Fix transfers changing or going on one account only
 * Fix splitting a part breaking up its purchase
 * Fix edits to a split purchase reaching one part only
+* Fix other edits getting lost when saving a split
 
 ### 5.1.1: 2026-12-26
 
