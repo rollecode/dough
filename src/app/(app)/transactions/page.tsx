@@ -89,6 +89,7 @@ export default function TransactionsPage() {
   const [editSaving, setEditSaving] = useState(false);
   const [splitMode, setSplitMode] = useState(false);
   const [splitLines, setSplitLines] = useState<{ category: string; amount: string }[]>([]);
+  const [editError, setEditError] = useState("");
   const [visibleCount, setVisibleCount] = useState(50);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   // Load accounts and categories for the edit dialog
@@ -129,13 +130,23 @@ export default function TransactionsPage() {
     window.history.pushState(null, "", path);
   };
 
+  // Two or more lines save as a split; a single line saves as a normal edit.
+  const usableSplits = splitMode ? splitLines.filter((l) => parseFloat(l.amount) > 0) : [];
+  const savesSplit = usableSplits.length >= 2;
+  const splitSum = usableSplits.reduce((s, l) => s + parseFloat(l.amount), 0);
+  const splitRemaining = Math.round((Math.abs(editTx?.amount ?? 0) - splitSum) * 100) / 100;
+
+  const saveFailed = (reason?: string) => {
+    console.error("[transactions] Save failed:", reason);
+    setEditError(reason || (locale === "fi" ? "Tallennus ei onnistunut" : "Saving failed"));
+  };
+
   const handleEditSave = async () => {
     if (!editTx) return;
     setEditSaving(true);
+    setEditError("");
     try {
-      // Split mode (2+ lines): save the split; a single line saves as a normal edit.
-      const usableSplits = splitLines.filter((l) => parseFloat(l.amount) > 0);
-      if (splitMode && usableSplits.length >= 2) {
+      if (savesSplit) {
         const res = await fetch("/api/ynab/transaction/split", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -146,7 +157,7 @@ export default function TransactionsPage() {
         });
         const result = await res.json();
         if (result.success) { console.info("[transactions] Split saved for", editTx.id); setEditTx(null); refresh(); loadMonth(month); }
-        else console.error("[transactions] Split failed:", result.error);
+        else saveFailed(result.error);
         return;
       }
       // Income is stored positive (Ready to Assign); a transfer keeps its current sign and the
@@ -179,9 +190,10 @@ export default function TransactionsPage() {
         setEditTx(null);
         refresh(); loadMonth(month);
       } else {
-        console.error("[transactions] Edit failed:", result.error);
+        saveFailed(result.error);
       }
     } catch (err) {
+      saveFailed();
       console.error("[transactions] Edit save error:", err);
     } finally {
       setEditSaving(false);
@@ -435,6 +447,7 @@ export default function TransactionsPage() {
             const showDay = tx.date !== lastDay;
             lastDay = tx.date;
             const openEdit = () => {
+              setEditError("");
               setEditTx({ id: tx.id, payee: tx.payee, amount: tx.amount, category: tx.category, memo: tx.memo, account_id: tx.account_id || "", date: tx.date });
               setEditType(txIsTransfer ? "transfer" : tx.amount > 0 ? "income" : "expense");
               setEditTransferTo(txIsTransfer ? counterpartIdFor(tx.payee) : "");
@@ -580,11 +593,7 @@ export default function TransactionsPage() {
                     suggestionsLabel={locale === "fi" ? "Ehdotukset" : "Suggested"}
                   />
                 </div>
-              ) : (() => {
-                const total = Math.round(Math.abs(editTx.amount) * 100) / 100;
-                const sum = Math.round(splitLines.reduce((s, l) => s + (parseFloat(l.amount) || 0), 0) * 100) / 100;
-                const remaining = Math.round((total - sum) * 100) / 100;
-                return (
+              ) : (
                   <div className="form-field">
                     <div className="tx-split-head">
                       <Label>{locale === "fi" ? "Jako kategorioihin" : "Split across categories"}</Label>
@@ -608,16 +617,15 @@ export default function TransactionsPage() {
                       </div>
                     ))}
                     <div className="tx-split-foot">
-                      <button type="button" className="tx-split-toggle" onClick={() => setSplitLines([...splitLines, { category: "", amount: remaining > 0 ? String(remaining) : "" }])}>
+                      <button type="button" className="tx-split-toggle" onClick={() => setSplitLines([...splitLines, { category: "", amount: splitRemaining > 0 ? String(splitRemaining) : "" }])}>
                         {locale === "fi" ? "+ Lisää rivi" : "+ Add split"}
                       </button>
-                      <span className={`tx-split-remaining ${Math.abs(remaining) < 0.005 ? "is-ok" : "is-off"}`}>
-                        {remaining === 0 ? (locale === "fi" ? "Täsmää" : "Balanced") : `${locale === "fi" ? "Jäljellä" : "Remaining"}: ${remaining.toFixed(2)} €`}
+                      <span className={`tx-split-remaining ${splitRemaining === 0 ? "is-ok" : "is-off"}`}>
+                        {splitRemaining === 0 ? (locale === "fi" ? "Täsmää" : "Balanced") : `${locale === "fi" ? "Jäljellä" : "Remaining"}: ${splitRemaining.toFixed(2)} €`}
                       </span>
                     </div>
                   </div>
-                );
-              })()}
+              )}
               <div className="form-field">
                 <Label>{locale === "fi" ? "Kuvaus" : "Memo"}</Label>
                 <PayeeInput value={editTx.memo || ""} onChange={(v) => setEditTx({ ...editTx, memo: v })} payees={memos} placeholder={locale === "fi" ? "esim. bussikortti" : "e.g. bus card"} />
@@ -629,8 +637,9 @@ export default function TransactionsPage() {
                 </div>
                 <p className="settings-help">{locale === "fi" ? "Piilotetaan kulutusraporteista (kassavirta, trendit, päivän kulutus, kuukauden menot), jotta kertaosto ei vääristä tilastoja. Kategoria ja tilin saldo huomioivat sen silti, joten budjetti täsmää tileihin." : "Hidden from spending reports (cash flow, trends, today's spending, month expenses) so a one-off does not skew the stats. Its category and the account balance still account for it, so the budget still reconciles with your accounts."}</p>
               </div>
+              {editError && <p className="form-error" role="alert">{editError}</p>}
               <div className="insp-actions">
-                <Button onClick={handleEditSave} disabled={editSaving}>
+                <Button onClick={handleEditSave} disabled={editSaving || (editType === "expense" && savesSplit && splitRemaining !== 0)}>
                   {editSaving ? <Loader2 className="icon-sm animate-spin" /> : (locale === "fi" ? "Tallenna" : "Save")}
                 </Button>
                 <Button variant="destructive" onClick={handleDelete} disabled={editSaving}>

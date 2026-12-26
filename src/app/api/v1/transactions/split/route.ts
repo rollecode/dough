@@ -18,7 +18,8 @@ export const POST = apiRoute("write", async (request, identity) => {
     Array.isArray(body.splits) ? body.splits : []
   );
   if ("error" in result) {
-    return NextResponse.json({ error: result.error }, { status: result.code });
+    const { code, ...refusal } = result;
+    return NextResponse.json(refusal, { status: code });
   }
   return { success: true, parts: result.parts };
 });

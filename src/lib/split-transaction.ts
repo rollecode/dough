@@ -1,7 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { getDb } from "@/lib/db";
 import { eventBus } from "@/lib/event-bus";
 import { syncLinkedLegs } from "@/lib/linked-payments";
+import { purchaseRows, toCents, totalCents } from "@/lib/split-group";
 
 // Splitting a transaction across categories, stored as child rows sharing the parent's id as their
 // split_group. Each child is a normal categorised row, so budget activity and the account balance
@@ -12,50 +12,55 @@ export interface SplitLine {
   amount: number;
 }
 
-export function splitTransaction(
-  userId: number,
-  transactionId: string,
-  splits: SplitLine[]
-): { parts: number } | { error: string; code: number } {
+export type SplitResult = { parts: number } | { error: string; code: number; total?: number; sum?: number };
+
+export function splitTransaction(userId: number, transactionId: string, splits: SplitLine[]): SplitResult {
   if (!transactionId || splits.length === 0) {
     return { error: "transaction_id and at least one split required", code: 400 };
   }
 
   const db = getDb();
-  const parent = db
-    .prepare("SELECT ynab_id, date, amount, payee, account_id, memo FROM transactions WHERE ynab_id = ?")
-    .get(transactionId) as
-    | { ynab_id: string; date: string; amount: number; payee: string; account_id: string; memo: string }
-    | undefined;
-  if (!parent) return { error: "Transaction not found", code: 404 };
+  const rows = purchaseRows(db, transactionId);
+  if (rows.length === 0) return { error: "Transaction not found", code: 404 };
+  const parent = rows[0];
+  const id = parent.ynab_id;
 
-  const sign = parent.amount < 0 ? -1 : 1;
-  const total = Math.round(Math.abs(parent.amount) * 100) / 100;
-
-  // Any rounding remainder goes onto the last line, so the children always sum to the original and
-  // the account balance does not move.
-  const lines = splits
-    .map((s) => ({ category: String(s.category || ""), amount: Math.round((Number(s.amount) || 0) * 100) / 100 }))
-    .filter((s) => s.amount > 0);
-  if (lines.length === 0) return { error: "splits must have positive amounts", code: 400 };
-
-  const sum = Math.round(lines.reduce((a, s) => a + s.amount, 0) * 100) / 100;
-  const remainder = Math.round((total - sum) * 100) / 100;
-  if (remainder !== 0) {
-    lines[lines.length - 1].amount = Math.round((lines[lines.length - 1].amount + remainder) * 100) / 100;
+  const lines = splits.map((s) => ({ category: String(s?.category || ""), cents: toCents(Number(s?.amount)) }));
+  if (!lines.every((l) => l.cents > 0)) {
+    console.warn("[split]", id, "refused: a part is not a positive number");
+    return { error: "Each part needs a positive amount", code: 400 };
   }
 
+  const signedTotal = totalCents(rows);
+  const sign = signedTotal < 0 ? -1 : 1;
+  const total = Math.abs(signedTotal);
+  const sum = lines.reduce((a, l) => a + l.cents, 0);
+
+  // Rounding may leave a cent per part; it goes onto the last one. Anything more is a mistake.
+  const last = lines[lines.length - 1];
+  if (Math.abs(total - sum) > lines.length || last.cents + total - sum <= 0) {
+    console.warn("[split]", id, "refused: the parts do not add up");
+    return {
+      error: `The parts add up to ${(sum / 100).toFixed(2)} but the transaction is ${(total / 100).toFixed(2)}`,
+      code: 400,
+      total: total / 100,
+      sum: sum / 100,
+    };
+  }
+  last.cents += total - sum;
+  const amountOf = (line: { cents: number }) => (sign * line.cents) / 100;
+
   const run = db.transaction(() => {
-    db.prepare("DELETE FROM transactions WHERE split_group = ? AND ynab_id != ?").run(transactionId, transactionId);
+    for (const part of rows.slice(1)) db.prepare("DELETE FROM transactions WHERE ynab_id = ?").run(part.ynab_id);
 
     if (lines.length === 1) {
       db.prepare("UPDATE transactions SET category = ?, amount = ?, split_group = '' WHERE ynab_id = ?")
-        .run(lines[0].category, sign * lines[0].amount, transactionId);
+        .run(lines[0].category, amountOf(lines[0]), id);
       return;
     }
 
     db.prepare("UPDATE transactions SET category = ?, amount = ?, split_group = ? WHERE ynab_id = ?")
-      .run(lines[0].category, sign * lines[0].amount, transactionId, transactionId);
+      .run(lines[0].category, amountOf(lines[0]), id, id);
 
     const insert = db.prepare(
       "INSERT INTO transactions (user_id, ynab_id, date, amount, payee, category, memo, account_id, approved, cleared, split_group) " +
@@ -64,21 +69,21 @@ export function splitTransaction(
     for (let i = 1; i < lines.length; i++) {
       insert.run(
         userId,
-        `split_${transactionId}_${i}`,
+        `split_${id}_${i}`,
         parent.date,
-        sign * lines[i].amount,
+        amountOf(lines[i]),
         parent.payee,
         lines[i].category,
         parent.memo || "",
         parent.account_id || "",
-        transactionId
+        id
       );
     }
   });
   run();
   syncLinkedLegs(db, userId);
 
-  console.info("[split]", transactionId, lines.length === 1 ? "unsplit" : `split into ${lines.length}`);
+  console.info("[split]", id, lines.length === 1 ? "unsplit" : `split into ${lines.length}`);
   eventBus.emit("data:updated", { source: "transaction-split", userId });
   return { parts: lines.length };
 }

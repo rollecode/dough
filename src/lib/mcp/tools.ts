@@ -665,7 +665,7 @@ export function buildMcpServer(api: DoughApi): McpServer {
 
   server.registerTool(
     "dough_split_transaction",
-    { description: "Spread one transaction across categories. splits are positive amounts; the sign comes from the transaction and any rounding difference goes on the last line, so the parts always add up to the original. One split puts it back to a single category. Local mode only. Requires a write-scoped key.", inputSchema: { transaction_id: z.string(), splits: z.array(z.object({ category: z.string(), amount: z.number().positive() })).min(1) } },
+    { description: "Spread one transaction across categories. splits are positive amounts; the sign comes from the transaction. They must add up to the whole transaction, all current parts included; a rounding difference of a cent per part goes on the last line, anything more is refused. One split puts it back to a single category. Local mode only. Requires a write-scoped key.", inputSchema: { transaction_id: z.string(), splits: z.array(z.object({ category: z.string(), amount: z.number().positive() })).min(1) } },
     (args) => reply(api.post("transactions/split", args))
   );
 

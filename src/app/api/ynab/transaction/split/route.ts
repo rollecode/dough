@@ -16,7 +16,8 @@ export async function POST(request: Request) {
       Array.isArray(body.splits) ? body.splits : []
     );
     if ("error" in result) {
-      return NextResponse.json({ error: result.error }, { status: result.code });
+      const { code, ...refusal } = result;
+      return NextResponse.json(refusal, { status: code });
     }
     return NextResponse.json({ success: true, parts: result.parts });
   } catch (error) {
