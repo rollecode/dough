@@ -1,6 +1,7 @@
 import { apiRoute } from "@/lib/api-v1";
 import { getDb } from "@/lib/db";
 import { localMonthCategories } from "@/lib/budget-math";
+import { paidToAccounts } from "@/lib/commitments";
 import { snowball, avalanche, owedOn, HORIZON_MONTHS } from "@/lib/debt-payoff";
 import { accountEntries, linkedCategoryName } from "@/lib/linked-payments";
 
@@ -48,12 +49,7 @@ export const GET = apiRoute("read", (request) => {
   const month = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
   const categories = localMonthCategories(db, month) as { name: string; budgeted: number; activity: number }[];
 
-  // What went toward each debt this month: on a debt account a payment is a positive amount.
-  const paidRows = db.prepare(
-    "SELECT account_id, COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) AS paid " +
-      "FROM transactions WHERE date >= date('now', 'start of month') AND payee NOT LIKE 'Reconciliation%' GROUP BY account_id"
-  ).all() as { account_id: string; paid: number }[];
-  const paidThisMonth = new Map(paidRows.map((r) => [r.account_id, r.paid]));
+  const paidThisMonth = paidToAccounts(db, month);
 
   const debts = rows.map((d) => {
     const linkedName = linkedCategoryName(db, d.id);

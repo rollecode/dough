@@ -6,6 +6,8 @@ import { getDb } from "@/lib/db";
 import { getYnabToken, getYnabBudgetId } from "@/lib/household";
 import { localMonthCategories } from "@/lib/budget-math";
 import { updateDebtOverride, reorderDebts } from "@/lib/debts-write";
+import { paidToAccounts } from "@/lib/commitments";
+import { localDateIso } from "@/lib/date-utils";
 import { owedOn } from "@/lib/debt-payoff";
 import { accountEntries, linkedCategoryName } from "@/lib/linked-payments";
 
@@ -71,12 +73,7 @@ export async function GET() {
     // Amount paid toward each debt during the current calendar month, derived from the account's own
     // transactions (a payment reduces what is owed, i.e. a positive amount on a debt account). This
     // works in both YNAB and local mode and does not depend on a matching budget category.
-    const paidRows = db.prepare(
-      "SELECT account_id, COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) AS paid " +
-        "FROM transactions WHERE date >= date('now', 'start of month') AND payee NOT LIKE 'Reconciliation%' GROUP BY account_id"
-    ).all() as { account_id: string; paid: number }[];
-    const paidMonthMap: Record<string, number> = {};
-    for (const r of paidRows) paidMonthMap[r.account_id] = r.paid;
+    const paidByAccount = paidToAccounts(db, localDateIso().slice(0, 7));
 
     const debts = debtAccounts.map((a: any) => {
       const override = overrideMap[a.id];
@@ -93,7 +90,7 @@ export async function GET() {
       const balance = owedOn(a.balance);
       const history = debtHistory(db, a.id, a.balance);
       // Paid this month from real transactions, falling back to the YNAB category activity.
-      const paidThisMonth = Math.round((paidMonthMap[a.id] ?? (matchingCat ? Math.abs(matchingCat.activity) : 0)) * 100) / 100;
+      const paidThisMonth = Math.round((paidByAccount.get(a.id) ?? (matchingCat ? Math.abs(matchingCat.activity) : 0)) * 100) / 100;
       // Starting balance: user-set, otherwise suggested from the highest point in the recent history.
       const peakHistory = history.reduce((m, p) => Math.max(m, p.balance), 0);
       const originalAmount = override?.original_amount > 0 ? override.original_amount : 0;

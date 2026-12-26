@@ -29,6 +29,7 @@
 * Fix interval changes moving due months to January
 * Fix bills with uneven intervals falling in different months
 * Fix finished months keeping figures from mid-month
+* Fix paid loans and closed investments lowering the daily budget
 
 ### 5.1.1: 2026-12-26
 

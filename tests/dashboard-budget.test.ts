@@ -1,0 +1,68 @@
+import { beforeEach, mock, test } from "node:test";
+import assert from "node:assert/strict";
+import { getDb } from "@/lib/db";
+import { dashboardFor } from "@/lib/dashboard-for";
+import { monthCommitments } from "@/lib/commitments";
+
+const db = getDb();
+db.prepare("INSERT OR IGNORE INTO users (id, email, password_hash) VALUES (1, 'b@example.com', 'x')").run();
+
+const at = (date: string) => mock.timers.enable({ apis: ["Date"], now: new Date(`${date}T12:00:00`) });
+const set = (key: string, value: string) =>
+  db.prepare("INSERT OR REPLACE INTO household_settings (key, value) VALUES (?, ?)").run(key, value);
+const addAccount = (id: string, type: string, balance: number) =>
+  db.prepare("INSERT INTO ynab_accounts (id, name, type, balance, cleared_balance, on_budget, closed, source) VALUES (?, ?, ?, ?, ?, 1, 0, 'manual')").run(id, id, type, balance, balance);
+const addIncome = (amount: number, day: number) =>
+  db.prepare("INSERT INTO income_sources (user_id, name, amount, expected_day) VALUES (1, 'Pay', ?, ?)").run(amount, day);
+const addDebt = (balance: number, payment: number, day: number) => {
+  addAccount("Loan", "otherDebt", balance);
+  db.prepare("INSERT INTO debt_overrides (ynab_account_id, minimum_payment, due_day) VALUES ('Loan', ?, ?)").run(payment, day);
+};
+const spend = (id: string, date: string, amount: number, account: string, payee = "Shop") =>
+  db.prepare("INSERT INTO transactions (user_id, ynab_id, date, amount, payee, category, account_id) VALUES (1, ?, ?, ?, ?, 'Food', ?)").run(id, date, amount, payee, account);
+const today = () => dashboardFor(1).daily_budget.amount;
+
+beforeEach(() => {
+  mock.timers.reset();
+  for (const table of ["ynab_accounts", "income_sources", "debt_overrides", "investment_overrides", "transactions", "recurring_bills", "daily_budget_history", "household_settings"]) {
+    db.prepare(`DELETE FROM ${table}`).run();
+  }
+  set("budget_include_bills", "1");
+});
+
+test("a loan payment already made this month is not reserved again", () => {
+  at("2027-03-05");
+  addIncome(2000, 28);
+  addDebt(-900, 280, 15);
+  addAccount("Bank", "checking", 1400);
+  assert.equal(today(), 80);
+  spend("pay", "2027-03-04", 280, "Loan", "Transfer : Bank");
+  db.prepare("UPDATE ynab_accounts SET balance = 1120 WHERE id = 'Bank'").run();
+  assert.equal(today(), 80);
+});
+
+test("a part payment leaves the rest of the loan payment reserved", () => {
+  at("2027-03-05");
+  addIncome(2000, 28);
+  addDebt(-900, 280, 15);
+  addAccount("Bank", "checking", 1260);
+  spend("part", "2027-03-04", 140, "Loan", "Transfer : Bank");
+  assert.equal(today(), 80);
+});
+
+test("a paid-off loan reserves nothing", () => {
+  at("2027-03-05");
+  addIncome(2000, 28);
+  addDebt(0, 280, 15);
+  addAccount("Bank", "checking", 1400);
+  assert.equal(today(), 100);
+});
+
+test("a closed investment account adds no monthly contribution", () => {
+  at("2027-03-05");
+  addAccount("Fund", "otherAsset", 0);
+  db.prepare("INSERT INTO investment_overrides (ynab_account_id, monthly_contribution) VALUES ('Fund', 100)").run();
+  assert.equal(monthCommitments(db, "2027-03").investmentMonthly, 100);
+  db.prepare("UPDATE ynab_accounts SET closed = 1 WHERE id = 'Fund'").run();
+  assert.equal(monthCommitments(db, "2027-03").investmentMonthly, 0);
+});

@@ -116,12 +116,7 @@ export function dashboardFor(userId: number) {
 
   // Every figure the plan sets aside beyond the bills, read the same way the debts page reads it.
   const commitments = monthCommitments(db, month);
-  const debts: DashDebt[] = commitments.debts.map((d) => ({
-    name: d.name,
-    amount: d.amount,
-    dueDay: d.dueDay,
-    isPriority: d.isPriority,
-  }));
+  const debts: DashDebt[] = commitments.debts;
 
   // Straight from the ledger, not from monthly_snapshots: that table is written by a YNAB sync and
   // stops the day one stops, which left the cash flow chart skipping the months after it.

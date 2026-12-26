@@ -56,7 +56,9 @@ export interface DashIncome {
 
 export interface DashDebt {
   name: string;
+  // The monthly payment, and what of it is still to pay this month.
   amount: number;
+  left: number;
   dueDay: number;
   isPriority: boolean;
 }
@@ -442,7 +444,7 @@ export function buildDashboard(input: DashboardInput): DashboardModel {
     dailyCap,
     heldBackThisMonth,
     unpaidBills,
-    debts: debts.map((d) => ({ amount: d.amount, dueDay: d.dueDay })),
+    debts: debts.map((d) => ({ amount: d.left, dueDay: d.dueDay })),
     unreceivedIncomes: unreceived.map((i) => ({ amount: i.amount, expectedDay: i.expected_day })),
     allIncomes: activeIncomes.map((i) => ({ amount: i.amount, expectedDay: i.expected_day })),
     allBills: bills
@@ -456,7 +458,7 @@ export function buildDashboard(input: DashboardInput): DashboardModel {
   const withoutBills = calculateDailyBudget({
     ...budgetParams,
     unpaidBills: priorityBills,
-    debts: priorityDebts.map((d) => ({ amount: d.amount, dueDay: d.dueDay })),
+    debts: priorityDebts.map((d) => ({ amount: d.left, dueDay: d.dueDay })),
     allBills: allPriorityBills,
     allDebts: priorityDebts.map((d) => ({ amount: d.amount, dueDay: d.dueDay })),
   });
@@ -466,7 +468,7 @@ export function buildDashboard(input: DashboardInput): DashboardModel {
   let useBills: boolean;
   if (budgetIncludeBills === "auto") {
     const totalUnpaid =
-      unpaidBills.reduce((s, b) => s + b.amount, 0) + debts.reduce((s, d) => s + d.amount, 0);
+      unpaidBills.reduce((s, b) => s + b.amount, 0) + debts.reduce((s, d) => s + d.left, 0);
     useBills = availableBalance + todaySpent > totalUnpaid && withBills.dailyBudget >= thresholds.normal;
   } else {
     useBills = budgetIncludeBills === true;
@@ -495,7 +497,7 @@ export function buildDashboard(input: DashboardInput): DashboardModel {
       : calculateDailyBudget({
           ...tomorrowParams,
           unpaidBills: priorityBills,
-          debts: priorityDebts.map((d) => ({ amount: d.amount, dueDay: d.dueDay })),
+          debts: priorityDebts.map((d) => ({ amount: d.left, dueDay: d.dueDay })),
           allBills: allPriorityBills,
           allDebts: priorityDebts.map((d) => ({ amount: d.amount, dueDay: d.dueDay })),
         })
@@ -534,8 +536,8 @@ export function buildDashboard(input: DashboardInput): DashboardModel {
       }
     }
     for (const d of debts) {
-      if (d.dueDay > today && d.dueDay < nextIncomeDay && d.amount > 0) {
-        preIncome.push({ name: d.name, amount: d.amount, type: "debt" });
+      if (d.dueDay > today && d.dueDay < nextIncomeDay && d.left > 0) {
+        preIncome.push({ name: d.name, amount: d.left, type: "debt" });
       }
     }
     const biggest = [...preIncome].sort((a, b) => b.amount - a.amount)[0];
@@ -679,8 +681,8 @@ export function buildDashboard(input: DashboardInput): DashboardModel {
       if (absDay - today <= 14) items.push({ name: b.name, amount: b.amount, due_day: b.due_day, abs_day: absDay });
     }
     for (const d of debts) {
-      if (d.dueDay > today && d.dueDay - today <= 14 && d.amount > 0) {
-        items.push({ name: d.name, amount: d.amount, due_day: d.dueDay, abs_day: d.dueDay });
+      if (d.dueDay > today && d.dueDay - today <= 14 && d.left > 0) {
+        items.push({ name: d.name, amount: d.left, due_day: d.dueDay, abs_day: d.dueDay });
       }
     }
     return items.sort((a, b) => a.abs_day - b.abs_day);
