@@ -6,7 +6,7 @@ import { localDateIso } from "./date-utils";
 import { INTERNAL_TRANSFER_CATEGORY, normTransferPayee, isGenericTransferPayee } from "./transaction-utils";
 import { syncLinkedLeg, syncPurchaseLegs } from "./linked-payments";
 import { autoMatchMonth } from "./matching";
-import { peerLeg, releasePeer, freeTransferLeg, pairLegs, forgetPeers } from "./transfer-pairing";
+import { peerLeg, releasePeer, freeTransferLeg, pairLegs } from "./transfer-pairing";
 import { mergeParts, purchaseRows, toCents, totalCents, type PurchaseRow } from "./split-group";
 
 // Local-mode transaction mutations shared by the internal session-authenticated route and the
@@ -174,7 +174,11 @@ function applyUpdate(userId: number, sent: LocalTransactionUpdate): { found: boo
 
   // Internal transfer with a chosen counterpart account: make sure the other leg exists exactly once
   // so the transfer shows on both accounts (idempotent, never duplicates a paired transfer).
-  const transferAcct = params.transfer_account_id ? String(params.transfer_account_id) : "";
+  // A patch that names no counterpart still moves the one the transfer already has.
+  const moved = signed !== prev.amount || newDate !== prev.date || newAccount !== prev.account_id;
+  const transferAcct = params.transfer_account_id
+    ? String(params.transfer_account_id)
+    : (moved && peerLeg(db, params.transaction_id)?.account_id) || "";
   if (transferAcct && transferAcct !== newAccount && newCategory === INTERNAL_TRANSFER_CATEGORY) {
     reconcileCounterpartLeg(db, userId, params.transaction_id, newAccount, transferAcct, signed, newDate);
   }
@@ -258,13 +262,13 @@ export function deleteLocalTransaction(userId: number, transactionId: string): {
   const group = row.split_group || "";
   if (group) {
     const rows = db.prepare("SELECT ynab_id, amount, account_id FROM transactions WHERE split_group = ?").all(group) as { ynab_id: string; amount: number; account_id: string }[];
-    forgetPeers(db, rows.map((r) => r.ynab_id));
+    for (const r of rows) releasePeer(db, r.ynab_id);
     for (const r of rows) db.prepare("UPDATE ynab_accounts SET balance = balance - ? WHERE id = ?").run(r.amount, r.account_id);
     db.prepare("DELETE FROM transactions WHERE split_group = ?").run(group);
     for (const r of rows) syncLinkedLeg(db, userId, r.ynab_id);
   } else {
     const prev = db.prepare("SELECT amount, account_id FROM transactions WHERE ynab_id = ?").get(transactionId) as { amount: number; account_id: string } | undefined;
-    forgetPeers(db, [transactionId]);
+    releasePeer(db, transactionId);
     db.prepare("DELETE FROM transactions WHERE ynab_id = ?").run(transactionId);
     if (prev) db.prepare("UPDATE ynab_accounts SET balance = balance - ? WHERE id = ?").run(prev.amount, prev.account_id);
     syncLinkedLeg(db, userId, transactionId);

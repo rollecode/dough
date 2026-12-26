@@ -47,7 +47,7 @@ export function peerLeg(db: Db, id: string): Leg | undefined {
 // a leg the bank delivered stays and is left unpaired for the user to place.
 export function releasePeer(db: Db, id: string): void {
   const peer = peerLeg(db, id);
-  db.prepare("UPDATE transactions SET transfer_peer = '' WHERE ynab_id = ?").run(id);
+  db.prepare("UPDATE transactions SET transfer_peer = '' WHERE ynab_id = ? OR transfer_peer = ?").run(id, id);
   if (!peer) {
     return;
   }
@@ -61,13 +61,6 @@ export function releasePeer(db: Db, id: string): void {
 
   db.prepare("UPDATE transactions SET transfer_peer = '' WHERE ynab_id = ?").run(peer.ynab_id);
   console.warn("[transfer-pairing] Unpaired bank leg", peer.ynab_id, "from", id, "- it has no counterpart now");
-}
-
-// Clear the pairing of rows about to be deleted, so their counterparts do not point at nothing.
-export function forgetPeers(db: Db, ids: string[]): void {
-  for (const id of ids) {
-    db.prepare("UPDATE transactions SET transfer_peer = '' WHERE transfer_peer = ?").run(id);
-  }
 }
 
 const isFree = (db: Db, peer: string) =>

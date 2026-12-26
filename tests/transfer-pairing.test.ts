@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getDb } from "@/lib/db";
-import { createLocalTransaction, updateLocalTransaction } from "@/lib/local-transactions";
+import { createLocalTransaction, updateLocalTransaction, deleteLocalTransaction } from "@/lib/local-transactions";
+import { splitTransaction } from "@/lib/split-transaction";
 import { INTERNAL_TRANSFER_CATEGORY } from "@/lib/transaction-utils";
 
 const db = getDb();
@@ -123,4 +124,44 @@ test("re-pointing a transfer moves its leg instead of relabelling another one", 
   assertPaired(one, legOne);
   assert.equal(balance("dest1"), 40);
   assert.equal(balance("dest2"), 0);
+});
+
+test("a transfer's other side follows an amount-only edit and goes with a delete or a split", () => {
+  const fresh = (n: number) => {
+    addAccount(`from${n}`, `From ${n}`, 1000);
+    addAccount(`to${n}`, `To ${n}`, 0);
+    const made = createLocalTransaction(1, { account_id: `from${n}`, amount: 100, date: "2026-10-25", category: INTERNAL_TRANSFER_CATEGORY, transfer_account_id: `to${n}` });
+    assert.ok("id" in made);
+    return made.id;
+  };
+
+  const edited = fresh(1);
+  updateLocalTransaction(1, { transaction_id: edited, amount: 150 });
+  assert.deepEqual([balance("from1"), balance("to1")], [850, 150]);
+  addAccount("moved", "Moved", 500);
+  updateLocalTransaction(1, { transaction_id: edited, account_id: "moved" });
+  assert.deepEqual([balance("from1"), balance("moved"), balance("to1")], [1000, 350, 150]);
+  assert.equal(legsOn("to1", "2026-10-25")[0].payee, "Transfer : Moved");
+
+  deleteLocalTransaction(1, fresh(2));
+  assert.deepEqual([balance("from2"), balance("to2")], [1000, 0]);
+
+  const split = fresh(3);
+  splitTransaction(1, split, [{ category: "Food", amount: 60 }, { category: "Gifts", amount: 40 }]);
+  assert.deepEqual([balance("from3"), balance("to3")], [900, 0]);
+  assert.equal(peerOf(split), "");
+});
+
+test("deleting a transfer leaves the side the bank delivered", () => {
+  addAccount("own4", "Own 4", -30);
+  addAccount("bank4", "Bank 4", 30);
+  const insert = (id: string, account: string, amount: number, peer: string) =>
+    db.prepare("INSERT INTO transactions (user_id, ynab_id, date, amount, payee, category, account_id, transfer_peer) VALUES (1, ?, '2026-10-25', ?, 'Transfer : X', ?, ?, ?)")
+      .run(id, amount, INTERNAL_TRANSFER_CATEGORY, account, peer);
+  insert("local_out4", "own4", -30, "synci_in4");
+  insert("synci_in4", "bank4", 30, "local_out4");
+
+  deleteLocalTransaction(1, "local_out4");
+  assert.deepEqual([balance("own4"), balance("bank4")], [0, 30]);
+  assert.equal(peerOf("synci_in4"), "");
 });
