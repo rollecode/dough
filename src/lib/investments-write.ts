@@ -1,6 +1,7 @@
 import { getDb } from "./db";
 import { localDateIso } from "./date-utils";
 import { reconcileBalance } from "./accounts-write";
+import { restartLateContributions } from "./late-contributions";
 
 // Investment writes, shared by the session-authed /api/investments route and the key-authed
 // /api/v1/investments routes. Investments are ynab_accounts of type 'otherAsset' with a per-account
