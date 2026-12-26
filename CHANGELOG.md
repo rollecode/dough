@@ -31,6 +31,7 @@
 * Fix finished months keeping figures from mid-month
 * Fix paid loans and closed investments lowering the daily budget
 * Fix loan payments without a due day reserved twice
+* Fix next month's reserved saving released on payday
 
 ### 5.1.1: 2026-12-26
 

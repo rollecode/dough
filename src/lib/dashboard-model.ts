@@ -336,6 +336,18 @@ export function monthStatus(input: MonthStatusInput): MonthStatus {
   };
 }
 
+// The month to reserve the saving goal for ("" for none): from a payday in the month's last days on,
+// the whole goal is kept for the next month, so the days after it are not asked to save twice.
+export function monthToReserveFor(now: Date, incomes: Pick<DashIncome, "amount" | "expected_day" | "is_active">[]): string {
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const largest = incomes.filter((i) => i.is_active).sort((a, b) => b.amount - a.amount)[0];
+  const payday = largest ? Math.min(largest.expected_day || daysInMonth, daysInMonth) : 0;
+  if (payday < daysInMonth - 2 || now.getDate() < payday) {
+    return "";
+  }
+  return ym(new Date(now.getFullYear(), now.getMonth() + 1, 1));
+}
+
 export function buildDashboard(input: DashboardInput): DashboardModel {
   const {
     now, displayName, accounts, transactions, monthBudget, bills, incomes, debts, savingRate,
@@ -406,16 +418,7 @@ export function buildDashboard(input: DashboardInput): DashboardModel {
   const unreceived = activeIncomes.filter((i) => resolveDay(i.expected_day) > today && !i.received);
   const upcomingIncome = round(unreceived.reduce((s, i) => s + i.amount, 0));
 
-  // An end-of-month payday can reserve the whole saving goal for next month, so the days after it
-  // are not asked to save twice.
-  const nextMonthYM = ym(new Date(now.getFullYear(), now.getMonth() + 1, 1));
-  const largestIncome = [...activeIncomes].sort((a, b) => b.amount - a.amount)[0];
-  const largestDay = largestIncome ? resolveDay(largestIncome.expected_day) : 0;
-  const shouldReserveNow =
-    reserveNextMonthSaving &&
-    largestDay >= daysInMonth - 2 &&
-    today >= largestDay &&
-    lastReservationMonth !== nextMonthYM;
+  const shouldReserveNow = reserveNextMonthSaving && monthToReserveFor(now, incomes) !== "";
 
   const curMonth1 = now.getMonth() + 1;
   const nxtMonth1 = ((now.getMonth() + 1) % 12) + 1;

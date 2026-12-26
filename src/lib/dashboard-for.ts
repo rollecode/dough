@@ -1,8 +1,8 @@
 import { getDb } from "@/lib/db";
-import { getHouseholdSettings, budgetHoldBack } from "@/lib/household";
+import { getHouseholdSettings, setHouseholdSetting, budgetHoldBack } from "@/lib/household";
 import { NOT_BUDGET_EXCLUDED, cashFlowHistory } from "@/lib/budget-math";
 import { buildLocalFinancialData } from "@/lib/local-financial-data";
-import { buildDashboard, type DashBill, type DashDebt, type DashIncome } from "@/lib/dashboard-model";
+import { buildDashboard, monthToReserveFor, type DashBill, type DashDebt, type DashIncome } from "@/lib/dashboard-model";
 import { monthCommitments } from "@/lib/commitments";
 import { localDateIso } from "@/lib/date-utils";
 import { NOT_TRANSFER_PAYEE } from "./transaction-utils";
@@ -231,6 +231,12 @@ export function dashboardFor(userId: number) {
     "INSERT INTO daily_budget_history (date, budget, spent, held_back) VALUES (?, ?, ?, ?) " +
       "ON CONFLICT(date) DO UPDATE SET budget = excluded.budget, spent = excluded.spent, held_back = excluded.held_back"
   ).run(localDateIso(), model.daily_budget.amount, model.today.spent, model.daily_budget.held_back);
+
+  // The month whose saving is now set aside, so its own days do not reserve it again.
+  const reservedFor = settings.reserve_next_month_saving === "1" ? monthToReserveFor(now, incomes) : "";
+  if (reservedFor && reservedFor !== settings.last_reservation_month) {
+    setHouseholdSetting("last_reservation_month", reservedFor);
+  }
 
   console.info("[v1/dashboard] Daily budget", model.daily_budget.amount, "for", model.month);
   return model;

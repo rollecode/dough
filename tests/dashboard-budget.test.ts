@@ -76,3 +76,14 @@ test("a loan due on the last day of the month is reserved once, as with day 31",
   at("2026-12-31");
   assert.equal(today(), 100);
 });
+
+test("next month's reserved saving stays out of the budget for the whole payday", () => {
+  at("2027-03-31");
+  set("reserve_next_month_saving", "1");
+  set("saving_rate", "620");
+  addIncome(3000, 31);
+  addAccount("Bank", "checking", 3000);
+  assert.equal(today(), 170);
+  assert.equal(db.prepare("SELECT value FROM household_settings WHERE key = 'last_reservation_month'").pluck().get(), "2027-04");
+  assert.equal(today(), 170);
+});
