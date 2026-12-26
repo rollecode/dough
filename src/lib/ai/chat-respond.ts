@@ -210,7 +210,6 @@ export async function respondToChat(
           });
         }
 
-        // Load income sources from DB
         // Load savings goals
         const savingsGoals = chatDb
           .prepare("SELECT name, target_amount, saved_amount, target_date FROM savings_goals WHERE is_active = 1 ORDER BY name ASC")
