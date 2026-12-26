@@ -5,6 +5,7 @@ import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { getDb } from "@/lib/db";
+import { respondToChat } from "@/lib/ai/chat-respond";
 import { GET as summary } from "@/app/api/summary/route";
 
 // A stand-in for the Claude CLI that keeps the prompt it was given.
@@ -73,4 +74,27 @@ test("the summary's daily budget starts from the morning's balance", async () =>
   addIncome(2000, 28);
   spend("2027-03-05", -50);
   assert.equal((await askSummary()).budget, 100);
+});
+
+const askDougie = async () => {
+  await respondToChat({ id: 1 }, { messages: [{ role: "user", content: "hi" }] });
+  return { budget: figure("DAILY BUDGET"), left: figure("Remaining today"), tomorrow: figure("Tomorrow's budget") };
+};
+
+test("Dougie's figures are the dashboard's", async () => {
+  await at("2027-03-05");
+  addBank(1350);
+  addIncome(2000, 28);
+  spend("2027-03-05", -50);
+  assert.deepEqual(await askDougie(), { budget: 100, left: 50, tomorrow: 96.43 });
+});
+
+test("Dougie counts the pay arriving tomorrow and a subscription marked paid", async () => {
+  await at("2027-03-15");
+  addBank(60);
+  addIncome(2000, 16);
+  const sub = Number(db.prepare("INSERT INTO subscriptions (name, amount, due_day) VALUES ('Phone', 30, 20)").run().lastInsertRowid);
+  db.prepare("INSERT INTO bill_manual_status (bill_id, month, is_paid) VALUES (?, '2027-03', 1)").run(sub + 10000);
+  assert.equal((await askDougie()).tomorrow, 147.14);
+  assert.equal(figure("Total unpaid obligations"), 0);
 });
