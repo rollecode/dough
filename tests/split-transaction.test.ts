@@ -103,3 +103,24 @@ test("splitting a payment older than the loan's reconciliation keeps its part on
   splitTransaction(1, id, lines(["Fees", 40], [category, 60]));
   assert.equal(balance(loan), -940.01);
 });
+
+test("saving a split purchase as one row merges its parts", async () => {
+  const { PUT } = await import("@/app/api/ynab/transaction/route");
+  // The web sends the whole purchase; 25 is also the first part's own amount.
+  for (const amount of [40, 25]) {
+    const { id, account } = purchase(40);
+    splitTransaction(1, id, lines(["Food", 25], ["Gifts", 15]));
+    const res = await PUT(jsonRequest("PUT", { transaction_id: id, amount, payee_name: "Shop", account_id: account, date: "2026-10-01", category: "Food" }));
+    assert.equal(res.status, 200);
+    assert.deepEqual(parts(account), [["Food", -amount]]);
+    assert.equal(balance(account), 1000 - amount);
+    assert.equal((db.prepare("SELECT split_group FROM transactions WHERE ynab_id = ?").get(id) as { split_group: string }).split_group, "");
+  }
+
+  // An API caller that sends the purchase's whole amount means the same.
+  const { id, account } = purchase(40);
+  splitTransaction(1, id, lines(["Food", 25], ["Gifts", 15]));
+  updateLocalTransaction(1, { transaction_id: id, amount: 40, category: "Food" });
+  assert.deepEqual(parts(account), [["Food", -40]]);
+  assert.equal(balance(account), 960);
+});

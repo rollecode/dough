@@ -2,6 +2,7 @@
 
 * Fix split purchases shrinking when saved again
 * Fix split loan payments counting twice on the loan
+* Fix removing a split leaving its parts behind
 
 ### 5.1.1: 2026-12-26
 

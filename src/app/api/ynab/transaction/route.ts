@@ -189,6 +189,7 @@ export async function PUT(request: Request) {
         category,
         transfer_account_id: body.transfer_account_id ? String(body.transfer_account_id) : undefined,
         budget_excluded: body.budget_excluded !== undefined ? !!body.budget_excluded : undefined,
+        whole_purchase: true,
       });
       return NextResponse.json({ success: true });
     }
@@ -242,6 +243,9 @@ export async function PUT(request: Request) {
         db.prepare("UPDATE transactions SET amount = ?, payee = ?, memo = ?, account_id = ?, date = ? WHERE ynab_id = ?")
           .run(parseFloat(amount) * (inflow ? 1 : -1), payee_name || "", memo || "", account_id || "", date || "", transaction_id);
       }
+      // YNAB now holds the purchase as one row, so parts split in Dough go.
+      db.prepare("DELETE FROM transactions WHERE split_group = ? AND ynab_id != ?").run(transaction_id, transaction_id);
+      db.prepare("UPDATE transactions SET split_group = '' WHERE ynab_id = ?").run(transaction_id);
       console.info("[ynab/transaction] Local DB updated");
     } catch (err) {
       console.warn("[ynab/transaction] Local update failed:", err);

@@ -47,6 +47,29 @@ export function accountSlug(name: string): string {
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
+type Entry = YnabTransaction & { isSplit?: boolean; parts?: { category: string; amount: number }[] };
+
+// Fold split rows (sharing a split_group) into one entry showing the total and its parts.
+function foldSplits(rows: YnabTransaction[]): Entry[] {
+  const groups = new Map<string, YnabTransaction[]>();
+  const out: Entry[] = [];
+  for (const tx of rows) {
+    if (tx.split_group) {
+      const arr = groups.get(tx.split_group) ?? [];
+      arr.push(tx);
+      groups.set(tx.split_group, arr);
+    } else {
+      out.push(tx);
+    }
+  }
+  for (const [gid, parts] of groups) {
+    const parent = parts.find((r) => r.id === gid) ?? parts[0];
+    const total = Math.round(parts.reduce((s, r) => s + r.amount, 0) * 100) / 100;
+    out.push({ ...parent, amount: total, isSplit: true, parts: parts.map((r) => ({ category: r.category, amount: r.amount })) });
+  }
+  return out;
+}
+
 export default function TransactionsPage() {
   const { t, locale, fmt } = useLocale();
   const { data, loading, connected, sync, refresh } = useYnab();
@@ -234,26 +257,7 @@ export default function TransactionsPage() {
 
   const transactions = monthTx;
 
-  // Fold split rows (sharing a split_group) into one entry showing the total and its parts.
-  const entries = (() => {
-    const groups = new Map<string, typeof transactions>();
-    const out: (typeof transactions[number] & { isSplit?: boolean; parts?: { category: string; amount: number }[] })[] = [];
-    for (const tx of transactions) {
-      if (tx.split_group) {
-        const arr = groups.get(tx.split_group) ?? [];
-        arr.push(tx);
-        groups.set(tx.split_group, arr);
-      } else {
-        out.push(tx);
-      }
-    }
-    for (const [gid, rows] of groups) {
-      const parent = rows.find((r) => r.id === gid) ?? rows[0];
-      const total = Math.round(rows.reduce((s, r) => s + r.amount, 0) * 100) / 100;
-      out.push({ ...parent, amount: total, isSplit: true, parts: rows.map((r) => ({ category: r.category, amount: r.amount })) });
-    }
-    return out;
-  })();
+  const entries = foldSplits(transactions);
 
   // Search matches payee, category, memo, split-part categories and the amount. A numeric query is
   // matched against the absolute amount formatted to cents, and a Finnish decimal comma is accepted
@@ -293,20 +297,28 @@ export default function TransactionsPage() {
     return allAccounts.find((a) => a.name === name)?.id || "";
   };
 
+  const openEditor = (tx: Entry) => {
+    const txIsTransfer = isTransfer(tx.payee, tx.category);
+    setEditError("");
+    setEditTx({ id: tx.id, payee: tx.payee, amount: tx.amount, category: tx.category, memo: tx.memo, account_id: tx.account_id || "", date: tx.date });
+    setEditType(txIsTransfer ? "transfer" : tx.amount > 0 ? "income" : "expense");
+    setEditTransferTo(txIsTransfer ? counterpartIdFor(tx.payee) : "");
+    setEditExcluded(!!tx.excluded);
+    setSplitMode(!!tx.parts);
+    setSplitLines((tx.parts ?? []).map((p) => ({ category: p.category, amount: String(Math.abs(p.amount)) })));
+  };
+
   // Deep link from elsewhere (e.g. the budget activity popover): /transactions?tx=<id> opens that
   // transaction's editor directly, regardless of the current month/filter.
   useEffect(() => {
     if (!data?.transactions) return;
     const txId = new URLSearchParams(window.location.search).get("tx");
     if (!txId) return;
-    const t = data.transactions.find((x) => x.id === txId);
-    if (t) {
-      setEditTx({ id: t.id, payee: t.payee, amount: t.amount, category: t.category, memo: t.memo, account_id: t.account_id || "", date: t.date });
-      setEditType(isTransfer(t.payee, t.category) ? "transfer" : t.amount > 0 ? "income" : "expense");
-      setEditTransferTo(isTransfer(t.payee, t.category) ? counterpartIdFor(t.payee) : "");
-      setEditExcluded(!!t.excluded);
-      setSplitMode(false);
-      setSplitLines([]);
+    // A part of a split opens the whole purchase.
+    const row = data.transactions.find((x) => x.id === txId);
+    const entry = row && foldSplits(data.transactions).find((x) => (x.split_group || x.id) === (row.split_group || row.id));
+    if (entry) {
+      openEditor(entry);
       window.history.replaceState({}, "", "/transactions");
     }
   }, [data]);
@@ -446,20 +458,7 @@ export default function TransactionsPage() {
             const txIsTransfer = isTransfer(tx.payee, tx.category);
             const showDay = tx.date !== lastDay;
             lastDay = tx.date;
-            const openEdit = () => {
-              setEditError("");
-              setEditTx({ id: tx.id, payee: tx.payee, amount: tx.amount, category: tx.category, memo: tx.memo, account_id: tx.account_id || "", date: tx.date });
-              setEditType(txIsTransfer ? "transfer" : tx.amount > 0 ? "income" : "expense");
-              setEditTransferTo(txIsTransfer ? counterpartIdFor(tx.payee) : "");
-              setEditExcluded(!!tx.excluded);
-              if (tx.isSplit && tx.parts) {
-                setSplitMode(true);
-                setSplitLines(tx.parts.map((p) => ({ category: p.category, amount: String(Math.abs(p.amount)) })));
-              } else {
-                setSplitMode(false);
-                setSplitLines([]);
-              }
-            };
+            const openEdit = () => openEditor(tx);
             return (
             <Fragment key={tx.id}>
             {showDay && (

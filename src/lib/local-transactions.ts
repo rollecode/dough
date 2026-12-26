@@ -4,9 +4,10 @@ import { getHouseholdSetting, setHouseholdSetting } from "./household";
 import { eventBus } from "./event-bus";
 import { localDateIso } from "./date-utils";
 import { INTERNAL_TRANSFER_CATEGORY, normTransferPayee, isGenericTransferPayee } from "./transaction-utils";
-import { syncLinkedLeg } from "./linked-payments";
+import { syncLinkedLeg, syncPurchaseLegs } from "./linked-payments";
 import { autoMatchMonth } from "./matching";
 import { peerLeg, releasePeer, freeTransferLeg, pairLegs, forgetPeers } from "./transfer-pairing";
+import { mergeParts, purchaseRows, toCents, totalCents, type PurchaseRow } from "./split-group";
 
 // Local-mode transaction mutations shared by the internal session-authenticated route and the
 // key-authenticated v1 API. A field left undefined keeps the stored value, so API callers can
@@ -82,13 +83,29 @@ export interface LocalTransactionUpdate {
   category?: string;
   transfer_account_id?: string;
   budget_excluded?: boolean; // exclude from all budget figures (balance still changes)
+  whole_purchase?: boolean; // the edit describes the whole purchase, so a split one becomes one row
 }
 
-export function updateLocalTransaction(
-  userId: number,
-  params: LocalTransactionUpdate
-): { found: boolean } {
+// One amount and one category for a split purchase make it a single row again. An API caller may
+// also mean only the first part, so there the amount has to be the whole one.
+function replacesSplit(rows: PurchaseRow[], params: LocalTransactionUpdate): boolean {
+  if (rows.length < 2 || params.amount === undefined || params.category === undefined) return false;
+  if (params.whole_purchase) return true;
+  const sent = Math.abs(toCents(parseFloat(String(params.amount))));
+  return params.transaction_id === rows[0].ynab_id && sent === Math.abs(totalCents(rows));
+}
+
+export function updateLocalTransaction(userId: number, params: LocalTransactionUpdate): { found: boolean } {
+  return getDb().transaction(() => applyUpdate(userId, params))();
+}
+
+function applyUpdate(userId: number, sent: LocalTransactionUpdate): { found: boolean } {
   const db = getDb();
+  const rows = purchaseRows(db, sent.transaction_id);
+  const merges = replacesSplit(rows, sent);
+  if (merges) mergeParts(db, rows);
+  const params = merges ? { ...sent, transaction_id: rows[0].ynab_id } : sent;
+
   const prev = db
     .prepare("SELECT amount, account_id, category, payee, memo, date, COALESCE(budget_excluded, 0) AS budget_excluded FROM transactions WHERE ynab_id = ?")
     .get(params.transaction_id) as
@@ -164,7 +181,7 @@ export function updateLocalTransaction(
   if (newCategory !== INTERNAL_TRANSFER_CATEGORY) {
     releasePeer(db, params.transaction_id);
   }
-  syncLinkedLeg(db, userId, params.transaction_id);
+  syncPurchaseLegs(db, userId, rows.map((row) => row.ynab_id));
 
   eventBus.emit("data:updated", { source: "transaction-updated", userId });
   console.info("[local-transactions] Local transaction updated:", params.transaction_id);
