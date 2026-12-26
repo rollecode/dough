@@ -87,3 +87,21 @@ test("next month's reserved saving stays out of the budget for the whole payday"
   assert.equal(db.prepare("SELECT value FROM household_settings WHERE key = 'last_reservation_month'").pluck().get(), "2027-04");
   assert.equal(today(), 170);
 });
+
+test("tomorrow's budget counts the pay arriving tomorrow, also over a month's end", () => {
+  addAccount("Bank", "checking", 60);
+  addIncome(2000, 16);
+  at("2027-03-15");
+  assert.equal(dashboardFor(1).daily_budget.tomorrow, 147.14);
+  mock.timers.reset();
+  at("2027-03-31");
+  db.prepare("UPDATE income_sources SET expected_day = 1").run();
+  assert.equal(dashboardFor(1).daily_budget.tomorrow, 147.14);
+});
+
+test("on a month's last day tomorrow's budget reserves next month's bills once", () => {
+  at("2027-03-31");
+  addAccount("Bank", "checking", 1400);
+  db.prepare("INSERT INTO recurring_bills (user_id, name, amount, due_day) VALUES (1, 'Rent', 700, 5)").run();
+  assert.equal(dashboardFor(1).daily_budget.tomorrow, 50);
+});

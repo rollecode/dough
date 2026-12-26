@@ -423,21 +423,21 @@ export function buildDashboard(input: DashboardInput): DashboardModel {
   const curMonth1 = now.getMonth() + 1;
   const nxtMonth1 = ((now.getMonth() + 1) % 12) + 1;
 
-  // The bills and debt payments of this month and the next, day 0 turned into that month's last day.
-  const obligations = (mustPayOnly: boolean) => {
+  const daysIn = (ahead: number) => new Date(now.getFullYear(), now.getMonth() + ahead + 1, 0).getDate();
+  const nextMonth = ym(new Date(now.getFullYear(), now.getMonth() + 1, 1));
+
+  // The bills and debt payments of the month `ahead` months on and of the one after it, day 0 turned
+  // into that month's last day.
+  const obligations = (mustPayOnly: boolean, ahead = 0) => {
     const owedBills = bills.filter((b) => b.is_active && (b.is_priority || !mustPayOnly));
     const owedDebts = debts.filter((d) => d.isPriority || !mustPayOnly);
-    const daysNextMonth = new Date(now.getFullYear(), now.getMonth() + 2, 0).getDate();
-    return {
-      unpaidBills: owedBills
-        .filter((b) => !b.is_paid && billDueInMonth(b, curMonth1))
-        .map((b) => ({ amount: b.amount, dueDay: b.due_day || daysInMonth })),
-      debts: owedDebts.map((d) => ({ amount: d.left, dueDay: d.dueDay || daysInMonth })),
-      allBills: owedBills
-        .filter((b) => billDueInMonth(b, nxtMonth1))
-        .map((b) => ({ amount: b.amount, dueDay: b.due_day || daysNextMonth })),
-      allDebts: owedDebts.map((d) => ({ amount: d.amount, dueDay: d.dueDay || daysNextMonth })),
-    };
+    const billsOf = (offset: number) =>
+      owedBills
+        .filter((b) => billDueInMonth(b, ((now.getMonth() + offset) % 12) + 1) && (offset > 0 || !b.is_paid))
+        .map((b) => ({ amount: b.amount, dueDay: b.due_day || daysIn(offset) }));
+    const debtsOf = (offset: number) =>
+      owedDebts.map((d) => ({ amount: offset > 0 ? d.amount : d.left, dueDay: d.dueDay || daysIn(offset) }));
+    return { unpaidBills: billsOf(ahead), debts: debtsOf(ahead), allBills: billsOf(ahead + 1), allDebts: debtsOf(ahead + 1) };
   };
 
   // Today's spending is added back so the simulation starts from the start-of-day balance: today's
@@ -476,24 +476,32 @@ export function buildDashboard(input: DashboardInput): DashboardModel {
   const dailyBudget = budgetResult.dailyBudget;
 
   // Income landing tomorrow has, from tomorrow's vantage point, arrived, so it belongs in tomorrow's
-  // starting balance rather than in the still-future list.
+  // starting balance rather than in the still-future list. After the month's last day comes day 1 of
+  // the next, with its own length, incomes and bills.
+  const newMonth = today === daysInMonth;
+  const dayTomorrow = newMonth ? 1 : today + 1;
+  const daysTomorrow = newMonth ? daysIn(1) : daysInMonth;
+  const dayThen = (day: number) => (day === 0 ? daysTomorrow : Math.min(day, daysTomorrow));
+  const incomesThen = activeIncomes
+    .filter((i) => newMonth || !i.received)
+    .map((i) => ({ amount: i.amount, expectedDay: i.expected_day }));
   const arrivingTomorrow = round(
-    activeIncomes
-      .filter((i) => resolveDay(i.expected_day) === today + 1 && !i.received)
-      .reduce((s, i) => s + i.amount, 0)
+    incomesThen.filter((i) => dayThen(i.expectedDay) === dayTomorrow).reduce((s, i) => s + i.amount, 0)
   );
-  const tomorrowParams = {
+  const tomorrowBudget = calculateDailyBudget({
     ...budgetParams,
+    ...obligations(!useBills, newMonth ? 1 : 0),
     balance: availableBalance + arrivingTomorrow,
-    today: today + 1,
-    unreceivedIncomes: budgetParams.unreceivedIncomes.filter((i) => resolveDay(i.expectedDay) > today + 1),
-    heldBackThisMonth: today === daysInMonth ? 0 : heldBackThisMonth + budgetResult.heldBack,
-  };
-  const tomorrowBudget = (
-    useBills
-      ? calculateDailyBudget(tomorrowParams)
-      : calculateDailyBudget({ ...tomorrowParams, ...obligations(true) })
-  ).dailyBudget;
+    today: dayTomorrow,
+    daysInMonth: daysTomorrow,
+    resolveDay: dayThen,
+    unreceivedIncomes: incomesThen.filter((i) => dayThen(i.expectedDay) > dayTomorrow),
+    heldBackThisMonth: newMonth ? 0 : heldBackThisMonth + budgetResult.heldBack,
+    ...(newMonth && {
+      extraSavingReserve: 0,
+      skipCurrentMonthSaving: shouldReserveNow || lastReservationMonth === nextMonth,
+    }),
+  }).dailyBudget;
 
   const nextIncomeSource = [...unreceived].sort(
     (a, b) => resolveDay(a.expected_day) - resolveDay(b.expected_day)
