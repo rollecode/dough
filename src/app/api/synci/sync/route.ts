@@ -9,6 +9,7 @@ import { eventBus } from "@/lib/event-bus";
 import { INTERNAL_TRANSFER_CATEGORY, normTransferPayee, isGenericTransferPayee } from "@/lib/transaction-utils";
 import { categoryByPayeeAmount } from "@/lib/categorize-history";
 import { localDateIso } from "@/lib/date-utils";
+import { findHandEntry, markHandEntryUsed } from "@/lib/bank-duplicate";
 import { syncLinkedLegs } from "@/lib/linked-payments";
 import { pairLegs } from "@/lib/transfer-pairing";
 
@@ -146,12 +147,11 @@ export async function POST(request: Request) {
           // transfer leg on a different account days earlier and the purchase was permanently
           // dropped, leaving the account's balance above the bank's. The date is matched within a
           // +/-4 day window because the booking date can differ from the value date.
-          const manualDup = localAccountId ? db.prepare(
-            "SELECT 1 FROM transactions WHERE account_id = ? AND ROUND(amount, 2) = ROUND(?, 2) AND date BETWEEN date(?, '-4 days') AND date(?, '+4 days') AND ynab_id NOT LIKE 'synci_%' LIMIT 1"
-          ).get(localAccountId, amount, importDate, importDate) : undefined;
-          if (manualDup) {
+          const handEntry = localAccountId ? findHandEntry(db, localAccountId, amount, importDate) : undefined;
+          if (handEntry) {
             console.info("[synci/sync] Skipping duplicate of an existing transaction:", payee, amount, "on", importDate);
             markProcessed();
+            markHandEntryUsed(db, handEntry);
             continue;
           }
           // Recognise household income by pattern. A matched inflow is categorised to Ready to

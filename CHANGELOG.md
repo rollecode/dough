@@ -7,6 +7,8 @@
 * Fix splitting a part breaking up its purchase
 * Fix edits to a split purchase reaching one part only
 * Fix other edits getting lost when saving a split
+* Fix bank import mistaking split parts for whole purchases
+* Fix bank import skipping purchases of equal amount
 
 ### 5.1.1: 2026-12-26
 
