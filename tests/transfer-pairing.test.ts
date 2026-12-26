@@ -149,7 +149,7 @@ test("a transfer's other side follows an amount-only edit and goes with a delete
   const split = fresh(3);
   splitTransaction(1, split, [{ category: "Food", amount: 60 }, { category: "Gifts", amount: 40 }]);
   assert.deepEqual([balance("from3"), balance("to3")], [900, 0]);
-  assert.equal(peerOf(split), "");
+  assert.equal(peerOf(split), "none");
 });
 
 test("deleting a transfer leaves the side the bank delivered", () => {

@@ -9,6 +9,7 @@
 * Fix other edits getting lost when saving a split
 * Fix bank import mistaking split parts for whole purchases
 * Fix bank import skipping purchases of equal amount
+* Fix bank sync undoing a corrected transfer
 
 ### 5.1.1: 2026-12-26
 

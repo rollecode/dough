@@ -2,7 +2,7 @@ import { getDb } from "@/lib/db";
 import { eventBus } from "@/lib/event-bus";
 import { syncPurchaseLegs } from "@/lib/linked-payments";
 import { INTERNAL_TRANSFER_CATEGORY } from "@/lib/transaction-utils";
-import { releasePeer } from "@/lib/transfer-pairing";
+import { markNotTransfer, releasePeer } from "@/lib/transfer-pairing";
 import { purchaseRows, toCents, totalCents } from "@/lib/split-group";
 
 // Splitting a transaction across categories, stored as child rows sharing the parent's id as their
@@ -55,7 +55,10 @@ export function splitTransaction(userId: number, transactionId: string, splits: 
   const run = db.transaction(() => {
     // A row that is no longer the same transfer lets go of its other side.
     const staysTransfer = lines[0].category === INTERNAL_TRANSFER_CATEGORY && toCents(parent.amount) === sign * lines[0].cents;
-    if (!staysTransfer) releasePeer(db, id);
+    if (!staysTransfer) {
+      releasePeer(db, id);
+      markNotTransfer(db, id);
+    }
     for (const part of rows.slice(1)) {
       releasePeer(db, part.ynab_id);
       db.prepare("DELETE FROM transactions WHERE ynab_id = ?").run(part.ynab_id);

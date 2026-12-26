@@ -11,7 +11,7 @@ import { categoryByPayeeAmount } from "@/lib/categorize-history";
 import { localDateIso } from "@/lib/date-utils";
 import { findHandEntry, markHandEntryUsed } from "@/lib/bank-duplicate";
 import { syncLinkedLegs } from "@/lib/linked-payments";
-import { pairLegs } from "@/lib/transfer-pairing";
+import { NOT_TRANSFER, pairLegs } from "@/lib/transfer-pairing";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -304,11 +304,12 @@ export async function POST(request: Request) {
       // the FALLBACK filed as income stays a candidate: its opposite leg often arrives days later
       // (banks deliver accounts at different cadences), and without re-pairing it the money counts
       // as income on one account while the other side ends up a transfer with no counterpart -
-      // inflating income and drifting balances. Confirmed transfers stay excluded.
+      // inflating income and drifting balances. Confirmed transfers stay excluded, and so does a row
+      // the user filed as something else.
       const candidates = db.prepare(
         "SELECT ynab_id, date, amount, account_id FROM transactions " +
           "WHERE ynab_id LIKE 'synci_%' AND payee NOT LIKE 'Transfer%' " +
-          "AND category != 'Internal transfer' " +
+          `AND category != 'Internal transfer' AND transfer_peer != '${NOT_TRANSFER}' ` +
           "AND (category != 'Inflow: Ready to Assign' OR ynab_id NOT IN (SELECT ynab_transaction_id FROM monthly_matches)) " +
           "AND date >= date('now', '-45 days') ORDER BY date"
       ).all() as { ynab_id: string; date: string; amount: number; account_id: string }[];

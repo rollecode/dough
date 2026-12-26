@@ -6,7 +6,7 @@ import { localDateIso } from "./date-utils";
 import { INTERNAL_TRANSFER_CATEGORY, normTransferPayee, isGenericTransferPayee } from "./transaction-utils";
 import { syncLinkedLeg, syncPurchaseLegs } from "./linked-payments";
 import { autoMatchMonth } from "./matching";
-import { peerLeg, releasePeer, freeTransferLeg, pairLegs } from "./transfer-pairing";
+import { peerLeg, releasePeer, freeTransferLeg, pairLegs, markNotTransfer } from "./transfer-pairing";
 import { mergeParts, purchaseRows, toCents, totalCents, type PurchaseRow } from "./split-group";
 
 // Local-mode transaction mutations shared by the internal session-authenticated route and the
@@ -202,6 +202,7 @@ function applyUpdate(userId: number, sent: LocalTransactionUpdate): { found: boo
   }
   if (newCategory !== INTERNAL_TRANSFER_CATEGORY) {
     releasePeer(db, params.transaction_id);
+    if (newCategory && newCategory !== prev.category) markNotTransfer(db, params.transaction_id);
   }
   syncPurchaseLegs(db, userId, rows.map((row) => row.ynab_id));
 

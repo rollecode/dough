@@ -3,12 +3,14 @@ import { INTERNAL_TRANSFER_CATEGORY, transferCounterpartName } from "./transacti
 
 // Every internal transfer leg has at most one counterpart, recorded both ways in transfer_peer.
 // Rows stored before the column existed have it empty and are matched by their payee label.
+// A row the user filed as something else holds NOT_TRANSFER, so the bank sync leaves it alone.
 
 type Db = ReturnType<typeof getDb>;
 
 const MATCH_WINDOW_DAYS = 2;
 // Legs Dough created itself; a bank leg (synci_*) is never deleted, only unpaired.
 const LOCAL_PREFIX = "local_";
+export const NOT_TRANSFER = "none";
 
 interface Leg {
   ynab_id: string;
@@ -47,7 +49,7 @@ export function peerLeg(db: Db, id: string): Leg | undefined {
 // a leg the bank delivered stays and is left unpaired for the user to place.
 export function releasePeer(db: Db, id: string): void {
   const peer = peerLeg(db, id);
-  db.prepare("UPDATE transactions SET transfer_peer = '' WHERE ynab_id = ? OR transfer_peer = ?").run(id, id);
+  db.prepare("UPDATE transactions SET transfer_peer = '' WHERE (ynab_id = ? AND transfer_peer != ?) OR transfer_peer = ?").run(id, NOT_TRANSFER, id);
   if (!peer) {
     return;
   }
@@ -61,6 +63,10 @@ export function releasePeer(db: Db, id: string): void {
 
   db.prepare("UPDATE transactions SET transfer_peer = '' WHERE ynab_id = ?").run(peer.ynab_id);
   console.warn("[transfer-pairing] Unpaired bank leg", peer.ynab_id, "from", id, "- it has no counterpart now");
+}
+
+export function markNotTransfer(db: Db, id: string): void {
+  db.prepare("UPDATE transactions SET transfer_peer = ? WHERE ynab_id = ?").run(NOT_TRANSFER, id);
 }
 
 const isFree = (db: Db, peer: string) =>

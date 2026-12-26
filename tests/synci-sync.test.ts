@@ -102,3 +102,40 @@ test("a starting balance is never taken for a bank row", async () => {
   await sync(bankRow(account, 20, daysAgo(0), "Friend"));
   assert.equal(balance(account), 40);
 });
+
+test("rows the user filed by hand are not paired as a transfer again", async () => {
+  const [mine, theirs] = [bankAccount(100), bankAccount(100)];
+  const out = bankRow(mine, -20, daysAgo(2), "Grocer");
+  const inn = bankRow(theirs, 20, daysAgo(1), "Friend");
+  await sync(out, inn);
+  assert.equal(row(out)!.category, INTERNAL_TRANSFER_CATEGORY);
+
+  updateLocalTransaction(1, { transaction_id: `synci_${out.id}`, payee_name: "Grocer", category: "Food" });
+  updateLocalTransaction(1, { transaction_id: `synci_${inn.id}`, payee_name: "Friend", category: "Inflow: Ready to Assign" });
+  await sync();
+  assert.deepEqual({ ...row(out) }, { payee: "Grocer", category: "Food" });
+  assert.deepEqual({ ...row(inn) }, { payee: "Friend", category: "Inflow: Ready to Assign" });
+});
+
+test("a purchase filed before an unrelated inflow arrives keeps its category", async () => {
+  const [mine, theirs] = [bankAccount(100), bankAccount(100)];
+  const out = bankRow(mine, -21, daysAgo(2), "Grocer");
+  await sync(out);
+  updateLocalTransaction(1, { transaction_id: `synci_${out.id}`, category: "Food" });
+  const inn = bankRow(theirs, 21, daysAgo(1), "Friend");
+  await sync(inn);
+  assert.deepEqual({ ...row(out) }, { payee: "Grocer", category: "Food" });
+
+  // The user can still make it a transfer afterwards.
+  updateLocalTransaction(1, { transaction_id: `synci_${out.id}`, category: INTERNAL_TRANSFER_CATEGORY, transfer_account_id: theirs });
+  assert.equal(row(out)!.payee.startsWith("Transfer : "), true);
+});
+
+test("a category guessed by Dough does not stop a transfer from pairing", async () => {
+  const [mine, theirs] = [bankAccount(100), bankAccount(100)];
+  const out = bankRow(mine, -22, daysAgo(2), "Own transfer");
+  await sync(out);
+  db.prepare("UPDATE transactions SET category = 'Food' WHERE ynab_id = ?").run(`synci_${out.id}`);
+  await sync(bankRow(theirs, 22, daysAgo(1), "Own transfer"));
+  assert.equal(row(out)!.category, INTERNAL_TRANSFER_CATEGORY);
+});
