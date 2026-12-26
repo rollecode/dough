@@ -1,3 +1,9 @@
+### 5.1.1: 2026-12-26
+
+* Name payoff months in the user's language
+* Fix repeated payoff months at the end of a month
+* Update dependencies
+
 ### 5.1.0: 2026-12-25
 
 * Colour subscription switches and Paid badges by brand
