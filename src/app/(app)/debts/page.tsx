@@ -1,6 +1,6 @@
 "use client";
 
-import { calculatePayoff, HORIZON_MONTHS } from "@/lib/debt-payoff";
+import { calculatePayoff, type Payoff } from "@/lib/debt-payoff";
 import { Fragment, useState, useEffect, useRef } from "react";
 import { useLocale } from "@/lib/locale-context";
 import { useTooltipTrigger } from "@/lib/use-tooltip-trigger";
@@ -349,6 +349,8 @@ export default function DebtsPage() {
   const snowball = calculatePayoff(debts, extraPayment, (a, b) => a.balance - b.balance, locale);
   const atCurrentPayments = calculatePayoff(debts, 0, (a, b) => a.balance - b.balance);
   const avalanche = calculatePayoff(debts, extraPayment, (a, b) => b.interestRate - a.interestRate, locale);
+  const payoffTime = (payoff: Payoff) =>
+    payoff.cleared ? formatDuration(payoff.months, locale) : locale === "fi" ? "Yli 10 vuotta" : "Over 10 years";
 
   if (loading) {
     return (
@@ -429,7 +431,7 @@ export default function DebtsPage() {
             </div>
             <div>
               <p className="metric-card-label">{t.debts.debtFreeIn}</p>
-              <p className="metric-card-value">{formatDuration(snowball.months, locale)}</p>
+              <p className="metric-card-value">{payoffTime(snowball)}</p>
             </div>
           </div>
         </Card>
@@ -446,7 +448,7 @@ export default function DebtsPage() {
             percentPaid: d.percentPaid || 0,
             effectiveOriginal: d.originalAmount > 0 ? d.originalAmount : d.suggestedOriginal,
           }))}
-          debtFreeMonths={atCurrentPayments.months < HORIZON_MONTHS ? atCurrentPayments.months : 0}
+          debtFreeMonths={atCurrentPayments.cleared ? atCurrentPayments.months : 0}
         />
       )}
 
@@ -646,11 +648,11 @@ export default function DebtsPage() {
                   <div className="payoff-stats">
                     <div>
                       <span className="payoff-stats-label">{t.debts.debtFree} </span>
-                      <span className="payoff-stats-value">{formatDuration(data.months, locale)}</span>
+                      <span className="payoff-stats-value">{payoffTime(data)}</span>
                     </div>
                     <div>
                       <span className="payoff-stats-label">{t.debts.totalInterest} </span>
-                      <span className="payoff-stats-value" data-color="negative"><F v={data.totalInterest} /></span>
+                      <span className="payoff-stats-value" data-color="negative">{data.cleared ? <F v={data.totalInterest} /> : "-"}</span>
                     </div>
                   </div>
                   {data.timeline.length > 1 && (

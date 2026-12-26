@@ -2,7 +2,7 @@ import { apiRoute } from "@/lib/api-v1";
 import { getDb } from "@/lib/db";
 import { localMonthCategories } from "@/lib/budget-math";
 import { paidToAccounts } from "@/lib/commitments";
-import { snowball, avalanche, owedOn, HORIZON_MONTHS } from "@/lib/debt-payoff";
+import { snowball, avalanche, owedOn, type Payoff } from "@/lib/debt-payoff";
 import { accountEntries, linkedCategoryName } from "@/lib/linked-payments";
 
 interface DebtRow {
@@ -34,6 +34,9 @@ function debtHistory(db: ReturnType<typeof getDb>, accountId: string, currentRaw
   }
   return points;
 }
+
+// None without debts, or when the payments never clear them.
+const monthsToFree = (payoff: Payoff) => (payoff.cleared && payoff.months > 0 ? payoff.months : null);
 
 // GET /api/v1/debts (read) - every open debt with what it costs, how far it has come down, what was
 // paid toward it this month and twelve months of balance history.
@@ -103,7 +106,7 @@ export const GET = apiRoute("read", (request) => {
   const bySnowball = snowball(forPayoff, extra);
   // At the minimums alone, which is what "debt-free around" means on the debts page; none when
   // the minimums never clear the debts.
-  const atMinimums = snowball(forPayoff, 0).months;
+  const atMinimums = snowball(forPayoff, 0);
   const byAvalanche = avalanche(forPayoff, extra);
 
   return {
@@ -112,8 +115,8 @@ export const GET = apiRoute("read", (request) => {
     total_balance: Math.round(totalBalance * 100) / 100,
     monthly_payments: Math.round(monthlyPayments * 100) / 100,
     paid_this_month: Math.round(debts.reduce((s, d) => s + d.paid_this_month, 0) * 100) / 100,
-    months_to_debt_free: bySnowball.months > 0 ? bySnowball.months : null,
-    months_to_debt_free_at_minimums: atMinimums > 0 && atMinimums < HORIZON_MONTHS ? atMinimums : null,
+    months_to_debt_free: monthsToFree(bySnowball),
+    months_to_debt_free_at_minimums: monthsToFree(atMinimums),
     extra_payment: extra,
     payoff: {
       snowball: bySnowball,

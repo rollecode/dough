@@ -38,6 +38,7 @@
 * Fix must-pay subscriptions missing from the web dashboard's budget
 * Fix settings showing bills always included when set to auto
 * Fix paid debts' payments vanishing from the net worth forecast
+* Fix debts that never clear shown as 10 years
 
 ### 5.1.1: 2026-12-26
 

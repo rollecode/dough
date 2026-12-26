@@ -16,13 +16,15 @@ export interface Payoff {
   timeline: { month: string; total: number }[];
   months: number;
   totalInterest: number;
+  // False when debt is still left at the horizon: months and interest are then only that far.
+  cleared: boolean;
 }
 
 // A debt with no payment set still has to be paid something, or the simulation never ends.
 const ASSUMED_MINIMUM = 50;
 
 // Ten years. Past that the answer is "not on these payments", not a longer number.
-export const HORIZON_MONTHS = 120;
+const HORIZON_MONTHS = 120;
 
 // One month of a set of debts, in order: interest, each open debt's minimum, then the rest of the pool
 // to the first open debts. Changes the balances; `left` is what no debt needed any more.
@@ -61,7 +63,7 @@ export function calculatePayoff(
   // The iPhone app reads the English names from the API, so they stay the default.
   locale = "en"
 ): Payoff {
-  if (debts.length === 0) return { timeline: [], months: 0, totalInterest: 0 };
+  if (debts.length === 0) return { timeline: [], months: 0, totalInterest: 0, cleared: true };
 
   const sorted = [...debts].sort(sortFn);
   const balances = sorted.map((d) => d.balance);
@@ -86,7 +88,7 @@ export function calculatePayoff(
     month++;
   }
 
-  return { timeline, months: month, totalInterest: Math.round(totalInterest) };
+  return { timeline, months: month, totalInterest: Math.round(totalInterest), cleared: balances.every((b) => b <= 0) };
 }
 
 export function snowball(debts: PayoffDebt[], extraPayment = 0): Payoff {

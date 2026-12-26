@@ -24,3 +24,12 @@ test("an overpaid loan is no debt", async () => {
   assert.deepEqual(owed(api.debts), { Overpaid: 0, Car: 900 });
   assert.deepEqual([web.totalDebt, api.total_balance], [900, 900]);
 });
+
+test("a debt its payments never clear has no debt-free month", async () => {
+  const id = "Endless";
+  addDebt(id, -10000);
+  db.prepare("INSERT INTO debt_overrides (ynab_account_id, interest_rate, minimum_payment) VALUES (?, 20, 100)").run(id);
+  const api = await readDebts();
+  assert.deepEqual([api.months_to_debt_free, api.months_to_debt_free_at_minimums], [null, null]);
+  db.prepare("DELETE FROM ynab_accounts WHERE id = ?").run(id);
+});
