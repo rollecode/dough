@@ -18,6 +18,7 @@
 * Fix debt and investment edits writing back old balances
 * Fix overpaid loans shown as debt
 * Fix late contributions missing from investments
+* Fix old YNAB budgets returning after a restart
 
 ### 5.1.1: 2026-12-26
 

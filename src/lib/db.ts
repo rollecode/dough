@@ -927,15 +927,31 @@ function initializeDb(db: Database.Database) {
     }
     // Self-heal groups for categories synced from an older DB where the YNAB mirror lacked groups
     backfillCategoryGroups(db);
-    // Seed local monthly assigned amounts from YNAB so the budget page is not all-zero after a cutover
-    seedMonthlyBudgetsFromYnab(db, false);
-    // Seed opening balance anchors so accumulated balances (savings, buffers) survive a cutover
-    seedOpeningBalancesFromYnab(db);
+    seedBudgetsOnce(db);
   } catch (err) {
     console.warn("[db] categories seed:", err);
   }
 
   console.info("[db] Schema initialized");
+}
+
+// Assigned amounts and opening balances come from the YNAB mirror once, so the budget page is not
+// all-zero after a cutover. They match by name: a later start would hand a renamed or removed
+// category's old money to a new one of the same name.
+function seedBudgetsOnce(db: Database.Database): void {
+  const done = db.prepare("SELECT 1 FROM household_settings WHERE key = 'ynab_seed_done'").get();
+  if (done) return;
+
+  const isEmpty = (table: string) => !db.prepare(`SELECT 1 FROM ${table} LIMIT 1`).get();
+  if (isEmpty("ynab_categories")) return;
+
+  if (isEmpty("monthly_category_budgets")) {
+    seedMonthlyBudgetsFromYnab(db, false);
+  }
+  if (isEmpty("category_opening_balances")) {
+    seedOpeningBalancesFromYnab(db);
+  }
+  db.prepare("INSERT OR IGNORE INTO household_settings (key, value) VALUES ('ynab_seed_done', '1')").run();
 }
 
 // Backfill empty category group_name values from the YNAB mirror (idempotent).
@@ -965,8 +981,8 @@ export function backfillCategoryGroups(db: Database.Database): number {
 }
 
 // Seed local monthly assigned amounts from the YNAB mirror so the budget page reflects
-// YNAB allocations (and a YNAB->local cutover is seamless). On startup we only fill missing
-// rows; after a YNAB sync we overwrite so YNAB stays the source of truth while connected.
+// YNAB allocations (and a YNAB->local cutover is seamless). The first start only fills
+// missing rows; after a YNAB sync we overwrite so YNAB stays the source of truth while connected.
 export function seedMonthlyBudgetsFromYnab(db: Database.Database, overwrite = false): number {
   try {
     const conflict = overwrite
