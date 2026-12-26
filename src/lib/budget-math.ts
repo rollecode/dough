@@ -565,22 +565,13 @@ export function walkFromTables(
   const bMap = tables.budgets.get(categoryId) ?? new Map<string, number>();
   const aMap = tables.activity.get(categoryName) ?? new Map<string, number>();
 
-  let firstBudget: string | null = null;
-  for (const key of bMap.keys()) if (firstBudget === null || key < firstBudget) firstBudget = key;
-  let firstActivity: string | null = null;
-  for (const key of aMap.keys()) if (firstActivity === null || key < firstActivity) firstActivity = key;
-
-  let start = firstBudget || firstActivity;
-  if (!start) return { availableAt: 0, carryInto: 0 };
-  if (firstBudget && firstActivity && firstActivity < firstBudget) start = firstActivity;
-
-  let carry = 0;
-  let cursor = start;
   const anchor = tables.anchors.get(categoryId);
-  if (anchor && anchor.month <= month) {
-    cursor = anchor.month;
-    carry = anchor.balance;
-  }
+  const anchored = anchor !== undefined && anchor.month <= month;
+  const start = anchored ? anchor.month : [...bMap.keys(), ...aMap.keys()].sort()[0];
+  if (!start) return { availableAt: 0, carryInto: 0 };
+
+  let carry = anchored ? anchor.balance : 0;
+  let cursor = start;
   while (cursor <= month) {
     const b = bMap.get(cursor) || 0;
     const a = aMap.get(cursor) || 0;
@@ -600,32 +591,13 @@ export function walkCategory(
 ): { availableAt: number; carryInto: number } {
   const budRows = db.prepare(BUDGET_BY_MONTH).all(categoryId) as { month: string; b: number }[];
   const actRows = db.prepare(ACTIVITY_BY_MONTH).all(categoryName) as { month: string; a: number }[];
-  const bMap = new Map(budRows.map((r) => [r.month, r.b]));
-  const aMap = new Map(actRows.map((r) => [r.month, r.a]));
-
-  const firstBudget = budRows.length ? budRows[0].month : null;
-  let firstActivity: string | null = null;
-  for (const r of actRows) if (firstActivity === null || r.month < firstActivity) firstActivity = r.month;
-  let start = firstBudget || firstActivity;
-  if (!start) return { availableAt: 0, carryInto: 0 };
-  if (firstBudget && firstActivity && firstActivity < firstBudget) start = firstActivity;
-
-  let carry = 0;
-  let cursor = start;
   const anchor = getOpeningAnchor(db, categoryId);
-  if (anchor && anchor.month <= month) {
-    cursor = anchor.month;
-    carry = anchor.balance;
-  }
-  while (cursor <= month) {
-    const b = bMap.get(cursor) || 0;
-    const a = aMap.get(cursor) || 0;
-    const available = Math.round((carry + b - a) * 100) / 100;
-    if (cursor === month) return { availableAt: available, carryInto: carry };
-    carry = available > 0 ? available : 0;
-    cursor = ym(cursor, 1);
-  }
-  return { availableAt: Math.round(carry * 100) / 100, carryInto: carry };
+  const tables: WalkTables = {
+    budgets: new Map([[categoryId, new Map(budRows.map((r) => [r.month, r.b]))]]),
+    activity: new Map([[categoryName, new Map(actRows.map((r) => [r.month, r.a]))]]),
+    anchors: new Map(anchor ? [[categoryId, anchor]] : []),
+  };
+  return walkFromTables(tables, categoryId, categoryName, month);
 }
 
 // Available balance for one category in a given month.
