@@ -6,7 +6,7 @@
 
 import { getDb } from "./db";
 import { eventBus } from "./event-bus";
-import { clampInterval, clampMonth } from "./bills-write";
+import { anchorMonth, clampInterval, clampMonth } from "./bills-write";
 
 function currentMonth(): string {
   const n = new Date();
@@ -34,7 +34,7 @@ export function createSubscription(p: SubscriptionCreate): { id: number } | { er
   const interval = p.interval_months === undefined ? 1 : clampInterval(p.interval_months);
   const r = db.prepare(
     "INSERT INTO subscriptions (name, amount, due_day, brand_color, brand_logo, interval_months, due_month) VALUES (?, ?, ?, ?, ?, ?, ?)"
-  ).run(p.name, toAmount(p.amount), p.due_day, p.brand_color || "#6366f1", p.brand_logo || "", interval, interval > 1 ? clampMonth(p.due_month) : null);
+  ).run(p.name, toAmount(p.amount), p.due_day, p.brand_color || "#6366f1", p.brand_logo || "", interval, anchorMonth(interval, p.due_month));
   console.info("[subscriptions] Created:", p.name, "id:", r.lastInsertRowid);
   eventBus.emit("data:updated", { source: "subscription-added" });
   return { id: Number(r.lastInsertRowid) };
@@ -61,7 +61,7 @@ export function updateSubscription(p: SubscriptionUpdate): { found: boolean } {
   p = { ...p, id: Number(p.id) };
   if (!p.id) return { found: false };
   const db = getDb();
-  const exists = db.prepare("SELECT 1 FROM subscriptions WHERE id = ?").get(p.id);
+  const exists = db.prepare("SELECT due_month FROM subscriptions WHERE id = ?").get(p.id) as { due_month: number | null } | undefined;
   if (!exists) return { found: false };
 
   if (p.mark_paid !== undefined) {
@@ -84,7 +84,7 @@ export function updateSubscription(p: SubscriptionUpdate): { found: boolean } {
   if (p.interval_months !== undefined) {
     const interval = clampInterval(p.interval_months);
     updates.push("interval_months = ?"); values.push(interval);
-    updates.push("due_month = ?"); values.push(interval > 1 ? clampMonth(p.due_month) : null);
+    updates.push("due_month = ?"); values.push(anchorMonth(interval, p.due_month, exists.due_month));
   } else if (p.due_month !== undefined) {
     updates.push("due_month = ?"); values.push(clampMonth(p.due_month));
   }

@@ -15,6 +15,11 @@ function normCadence(v: unknown): "monthly" | "yearly" {
 export function clampMonth(v: unknown): number {
   return Math.min(12, Math.max(1, parseInt(String(v), 10) || 1));
 }
+// The month a payment that is not monthly falls in: the one given, else the one it has, else this month.
+export function anchorMonth(interval: number, given: unknown, stored?: number | null): number | null {
+  if (interval === 1) return null;
+  return clampMonth(given ?? stored ?? new Date().getMonth() + 1);
+}
 export function clampInterval(v: unknown): number {
   const n = parseInt(String(v), 10);
   return Number.isFinite(n) && n >= 1 ? Math.min(120, n) : 1;
@@ -44,7 +49,7 @@ export function createBill(userId: number, p: BillCreate): { id: number } | { er
   }
   const interval = resolveInterval(p);
   const cadence = interval === 12 ? "yearly" : "monthly";
-  const dueMonth = interval > 1 ? clampMonth(p.due_month) : null;
+  const dueMonth = anchorMonth(interval, p.due_month);
   const db = getDb();
   const r = db.prepare(
     "INSERT INTO recurring_bills (user_id, name, amount, due_day, category, cadence, due_month, interval_months) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
@@ -75,7 +80,7 @@ export interface BillUpdate {
 export function updateBill(p: BillUpdate): { found: boolean } {
   if (!p.id) return { found: false };
   const db = getDb();
-  const exists = db.prepare("SELECT 1 FROM recurring_bills WHERE id = ?").get(p.id);
+  const exists = db.prepare("SELECT due_month FROM recurring_bills WHERE id = ?").get(p.id) as { due_month: number | null } | undefined;
   if (!exists) return { found: false };
 
   if (p.mark_paid !== undefined) {
@@ -105,7 +110,7 @@ export function updateBill(p: BillUpdate): { found: boolean } {
     const interval = resolveInterval(p);
     updates.push("interval_months = ?"); values.push(interval);
     updates.push("cadence = ?"); values.push(interval === 12 ? "yearly" : "monthly");
-    updates.push("due_month = ?"); values.push(interval > 1 ? clampMonth(p.due_month) : null);
+    updates.push("due_month = ?"); values.push(anchorMonth(interval, p.due_month, exists.due_month));
   } else if (p.due_month !== undefined) {
     updates.push("due_month = ?"); values.push(clampMonth(p.due_month));
   }

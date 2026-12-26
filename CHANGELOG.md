@@ -26,6 +26,7 @@
 * Fix hidden categories freeing the money they hold
 * Fix Ready to Assign of later months ignoring account balances
 * Fix renamed accounts and Transfer-named shops skewing the budget
+* Fix interval changes moving due months to January
 
 ### 5.1.1: 2026-12-26
 
