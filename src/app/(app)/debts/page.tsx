@@ -4,6 +4,7 @@ import { calculatePayoff, HORIZON_MONTHS } from "@/lib/debt-payoff";
 import { Fragment, useState, useEffect, useRef } from "react";
 import { useLocale } from "@/lib/locale-context";
 import { useTooltipTrigger } from "@/lib/use-tooltip-trigger";
+import { useEvent } from "@/lib/use-events";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -64,6 +65,7 @@ interface DebtData {
   isPriority: number;
   history?: { month: string; balance: number }[];
   payments?: AccountPayment[];
+  edited?: (keyof DebtData)[]; // fields typed in since the last load
 }
 
 // One debt's actual balance history: a sparkline, or with axes when a row is opened.
@@ -201,6 +203,12 @@ export default function DebtsPage() {
     fetch("/api/debts").then((r) => r.json()).then((data) => { if (data.debts) setDebts(data.debts); }).catch(() => {});
   };
 
+  useEvent("data:updated", () => {
+    if (!debts.some((d) => d.edited)) {
+      loadDebts();
+    }
+  });
+
   const handleAddDebt = async (e: React.FormEvent) => {
     e.preventDefault();
     const form = addFormRef.current;
@@ -284,12 +292,14 @@ export default function DebtsPage() {
     setSaving(debt.id);
     console.info("[debts] Saving override for", debt.name);
     try {
-      // Persist the owed balance on the account (stored negative) and the debt override
-      await fetch("/api/accounts", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: debt.id, balance: -Math.abs(debt.balance) }),
-      });
+      // The owed balance is only sent when it was typed in: a payment may have moved it since the load.
+      if (debt.edited?.includes("balance")) {
+        await fetch("/api/accounts", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: debt.id, balance: -Math.abs(debt.balance) }),
+        });
+      }
       await fetch("/api/debts", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -327,7 +337,7 @@ export default function DebtsPage() {
   };
 
   const updateDebt = (id: string, field: keyof DebtData, value: number) => {
-    setDebts((prev) => prev.map((d) => d.id === id ? { ...d, [field]: value } : d));
+    setDebts((prev) => prev.map((d) => d.id === id ? { ...d, [field]: value, edited: [...(d.edited ?? []), field] } : d));
   };
 
   const totalDebt = debts.reduce((s, d) => s + d.balance, 0);

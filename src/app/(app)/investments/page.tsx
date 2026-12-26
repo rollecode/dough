@@ -3,6 +3,7 @@
 import { Fragment, useState, useEffect, useRef } from "react";
 import { useLocale } from "@/lib/locale-context";
 import { useTooltipTrigger } from "@/lib/use-tooltip-trigger";
+import { useEvent } from "@/lib/use-events";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -52,6 +53,7 @@ interface InvestmentData {
   ticker: string;
   added?: number; // transient: money added this save, entered in the "Added now" field
   payments?: AccountPayment[];
+  edited?: (keyof InvestmentData)[]; // fields typed in since the last load
 }
 
 interface ProgressPoint { date: string; value: number; invested: number }
@@ -260,6 +262,12 @@ export default function InvestmentsPage() {
     fetch("/api/investments").then((r) => r.json()).then(applyData).catch(() => {});
   };
 
+  useEvent("data:updated", () => {
+    if (!investments.some((i) => i.edited)) {
+      loadInvestments();
+    }
+  });
+
   const handleAddInvestment = async (e: React.FormEvent) => {
     e.preventDefault();
     const form = addFormRef.current;
@@ -326,14 +334,14 @@ export default function InvestmentsPage() {
     setSaving(inv.id);
     console.info("[investments] Saving value for", inv.name, "added:", inv.added || 0);
     try {
-      // One call updates the value (balance), grows the cost basis by any money added now, and records
+      // One call updates the value (balance) if it was typed in, grows the cost basis by any money added now, and records
       // a progress snapshot. No separate accounts write - investments are not regular accounts.
       await fetch("/api/investments", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ynab_account_id: inv.id,
-          value: inv.balance,
+          value: inv.edited?.includes("balance") ? inv.balance : undefined,
           added: inv.added || 0,
           monthly_contribution: inv.monthlyContribution,
           expected_return: inv.expectedReturn,
@@ -366,7 +374,7 @@ export default function InvestmentsPage() {
   };
 
   const updateInvestment = (id: string, field: keyof InvestmentData, value: number) => {
-    setInvestments((prev) => prev.map((i) => i.id === id ? { ...i, [field]: value } : i));
+    setInvestments((prev) => prev.map((i) => i.id === id ? { ...i, [field]: value, edited: [...(i.edited ?? []), field] } : i));
   };
 
   const totalValue = investments.reduce((s, i) => s + i.balance, 0);
@@ -638,7 +646,7 @@ export default function InvestmentsPage() {
                   </div>
                 );
               })()}
-              <InvestmentFields inv={inv} ticker={inv.ticker ? tickerData[inv.ticker.toUpperCase()] : null} saving={saving === inv.id} onChange={(f, v) => updateInvestment(inv.id, f, v)} onTicker={(v) => setInvestments((prev) => prev.map((i) => i.id === inv.id ? { ...i, ticker: v } : i))} onSave={() => saveOverride(inv)} />
+              <InvestmentFields inv={inv} ticker={inv.ticker ? tickerData[inv.ticker.toUpperCase()] : null} saving={saving === inv.id} onChange={(f, v) => updateInvestment(inv.id, f, v)} onTicker={(v) => setInvestments((prev) => prev.map((i) => i.id === inv.id ? { ...i, ticker: v, edited: [...(i.edited ?? []), "ticker"] } : i))} onSave={() => saveOverride(inv)} />
               <BudgetLinkControl linkType="investment_account" targetId={inv.id} />
               <AccountPayments payments={inv.payments} />
             </div>
@@ -728,7 +736,7 @@ export default function InvestmentsPage() {
                               </div>
                             )}
                             <div className="row-detail-edit">
-                              <InvestmentFields inv={inv} ticker={td} saving={saving === inv.id} onChange={(f, v) => updateInvestment(inv.id, f, v)} onTicker={(v) => setInvestments((prev) => prev.map((i) => i.id === inv.id ? { ...i, ticker: v } : i))} onSave={() => saveOverride(inv)} />
+                              <InvestmentFields inv={inv} ticker={td} saving={saving === inv.id} onChange={(f, v) => updateInvestment(inv.id, f, v)} onTicker={(v) => setInvestments((prev) => prev.map((i) => i.id === inv.id ? { ...i, ticker: v, edited: [...(i.edited ?? []), "ticker"] } : i))} onSave={() => saveOverride(inv)} />
                               <BudgetLinkControl linkType="investment_account" targetId={inv.id} />
                               <AccountPayments payments={inv.payments} />
               <AccountPayments payments={inv.payments} />
