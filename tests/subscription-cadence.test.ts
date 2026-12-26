@@ -4,7 +4,7 @@ import { getDb } from "@/lib/db";
 import { createBill, updateBill } from "@/lib/bills-write";
 import { createSubscription, updateSubscription } from "@/lib/subscriptions";
 import { makeTargetResolver } from "@/lib/budget-math";
-import { billDueInYearMonth } from "@/lib/bills";
+import { billDueInMonth, billDueInYearMonth } from "@/lib/bills";
 
 getDb().prepare("INSERT OR IGNORE INTO users (id, email, password_hash) VALUES (1, 's@example.com', 'x')").run();
 const row = (id: number) =>
@@ -41,4 +41,19 @@ test("changing only the interval keeps the month a bill or subscription falls in
   updateBill({ id: bill.id, interval_months: 1 });
   updateBill({ id: bill.id, interval_months: 3 });
   assert.deepEqual(billRow(), { interval_months: 3, due_month: new Date().getMonth() + 1 });
+});
+
+test("only intervals that fall in the same months every year can be saved", () => {
+  const odd = { amount: 10, due_day: 5, interval_months: 5, due_month: 1 };
+  assert.ok("error" in createBill(1, { name: "Odd", ...odd }) && "error" in createSubscription({ name: "Odd", ...odd }));
+  const bill = createBill(1, { name: "Even", ...odd, interval_months: 4 });
+  assert.ok("id" in bill);
+  assert.ok(updateBill({ id: bill.id, interval_months: 24, amount: 99 }).error);
+  assert.deepEqual(getDb().prepare("SELECT amount, interval_months FROM recurring_bills WHERE id = ?").get(bill.id), { amount: 10, interval_months: 4 });
+  // A row from before the rule can still be edited, and every screen puts it in the same months.
+  getDb().prepare("UPDATE recurring_bills SET interval_months = 5 WHERE id = ?").run(bill.id);
+  assert.deepEqual(updateBill({ id: bill.id, interval_months: 5, amount: 12 }), { found: true });
+  for (let month = 1; month <= 12; month++) {
+    assert.equal(billDueInYearMonth(odd, `2027-${String(month).padStart(2, "0")}`), billDueInMonth(odd, month));
+  }
 });

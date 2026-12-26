@@ -9,5 +9,6 @@ export const POST = apiRoute("write", async (request) => {
   if (!body.id) return NextResponse.json({ error: "id required" }, { status: 400 });
   const result = updateBill(body);
   if (!result.found) return NextResponse.json({ error: "Bill not found" }, { status: 404 });
+  if (result.error) return NextResponse.json({ error: result.error }, { status: 400 });
   return { success: true };
 });

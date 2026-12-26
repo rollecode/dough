@@ -1,5 +1,6 @@
 import { getDb } from "./db";
 import { eventBus } from "./event-bus";
+import { BILL_INTERVALS } from "./bills";
 
 // Bill write logic, shared by the session-authed /api/bills route and the key-authed /api/v1/bills
 // routes so both create/edit/delete bills identically. Server-only (imports getDb); kept out of
@@ -24,6 +25,13 @@ export function clampInterval(v: unknown): number {
   const n = parseInt(String(v), 10);
   return Number.isFinite(n) && n >= 1 ? Math.min(120, n) : 1;
 }
+// Refuses a new interval that is not one of BILL_INTERVALS; a row that already has one keeps it.
+export function intervalError(given: unknown, stored?: number | null): string | null {
+  if (given === undefined) return null;
+  const interval = clampInterval(given);
+  if (BILL_INTERVALS.includes(interval) || interval === stored) return null;
+  return `interval_months must be one of ${BILL_INTERVALS.join(", ")}`;
+}
 // Interval in months from either the new interval_months or the legacy cadence flag.
 function resolveInterval(p: { interval_months?: number; cadence?: string }): number {
   if (p.interval_months !== undefined) return clampInterval(p.interval_months);
@@ -47,6 +55,8 @@ export function createBill(userId: number, p: BillCreate): { id: number } | { er
   if (!p.name || p.amount === undefined || p.amount === null || p.amount === "" || !p.due_day) {
     return { error: "name, amount and due_day required" };
   }
+  const refused = intervalError(p.interval_months);
+  if (refused) return { error: refused };
   const interval = resolveInterval(p);
   const cadence = interval === 12 ? "yearly" : "monthly";
   const dueMonth = anchorMonth(interval, p.due_month);
@@ -77,11 +87,13 @@ export interface BillUpdate {
 // Applies whatever fields are provided: mark_paid writes the month's bill_manual_status; the rest
 // patch recurring_bills (an amount change also records bill_amount_history; a cadence change keeps
 // due_month consistent). Returns found:false when the id does not exist.
-export function updateBill(p: BillUpdate): { found: boolean } {
+export function updateBill(p: BillUpdate): { found: boolean; error?: string } {
   if (!p.id) return { found: false };
   const db = getDb();
-  const exists = db.prepare("SELECT due_month FROM recurring_bills WHERE id = ?").get(p.id) as { due_month: number | null } | undefined;
+  const exists = db.prepare("SELECT due_month, interval_months FROM recurring_bills WHERE id = ?").get(p.id) as { due_month: number | null; interval_months: number | null } | undefined;
   if (!exists) return { found: false };
+  const error = intervalError(p.interval_months, exists.interval_months);
+  if (error) return { found: true, error };
 
   if (p.mark_paid !== undefined) {
     const month = currentMonth();

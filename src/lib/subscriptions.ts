@@ -6,7 +6,7 @@
 
 import { getDb } from "./db";
 import { eventBus } from "./event-bus";
-import { anchorMonth, clampInterval, clampMonth } from "./bills-write";
+import { anchorMonth, clampInterval, clampMonth, intervalError } from "./bills-write";
 
 function currentMonth(): string {
   const n = new Date();
@@ -30,6 +30,8 @@ export function createSubscription(p: SubscriptionCreate): { id: number } | { er
   if (!p.name || p.amount === undefined || p.amount === null || p.amount === "" || !p.due_day) {
     return { error: "name, amount and due_day required" };
   }
+  const refused = intervalError(p.interval_months);
+  if (refused) return { error: refused };
   const db = getDb();
   const interval = p.interval_months === undefined ? 1 : clampInterval(p.interval_months);
   const r = db.prepare(
@@ -56,13 +58,15 @@ export interface SubscriptionUpdate {
 
 // Applies whatever fields are provided: mark_paid writes the month's bill_manual_status (bill_id =
 // id + 10000, is_paid only); the rest patch the subscriptions row.
-export function updateSubscription(p: SubscriptionUpdate): { found: boolean } {
+export function updateSubscription(p: SubscriptionUpdate): { found: boolean; error?: string } {
   // A client may send the id as text; the paid status offsets it numerically.
   p = { ...p, id: Number(p.id) };
   if (!p.id) return { found: false };
   const db = getDb();
-  const exists = db.prepare("SELECT due_month FROM subscriptions WHERE id = ?").get(p.id) as { due_month: number | null } | undefined;
+  const exists = db.prepare("SELECT due_month, interval_months FROM subscriptions WHERE id = ?").get(p.id) as { due_month: number | null; interval_months: number | null } | undefined;
   if (!exists) return { found: false };
+  const error = intervalError(p.interval_months, exists.interval_months);
+  if (error) return { found: true, error };
 
   if (p.mark_paid !== undefined) {
     const month = currentMonth();

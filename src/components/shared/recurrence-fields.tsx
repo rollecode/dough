@@ -1,18 +1,23 @@
 "use client";
 
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BILL_INTERVALS } from "@/lib/bills";
 import { useLocale } from "@/lib/locale-context";
 
 // How many months apart a bill or subscription falls, and past one, which month it falls in next.
 // The interval is controlled so the month picker can appear the moment it goes above one.
 export function RecurrenceFields({ interval, onInterval, dueMonth }: { interval: number; onInterval: (n: number) => void; dueMonth?: number | null }) {
   const { locale } = useLocale();
+  const intervals = BILL_INTERVALS.includes(interval) ? BILL_INTERVALS : [...BILL_INTERVALS, interval];
   return (
     <div className="form-grid-2">
       <div className="form-field">
         <Label>{locale === "fi" ? "Toistuu (kk välein)" : "Repeat every (months)"}</Label>
-        <Input name="interval_months" type="number" min="1" max="120" value={String(interval)} onChange={(e) => onInterval(Math.max(1, parseInt(e.target.value, 10) || 1))} />
+        <select className="input" name="interval_months" value={interval} onChange={(e) => onInterval(Number(e.target.value))}>
+          {intervals.map((n) => (
+            <option key={n} value={n}>{n}</option>
+          ))}
+        </select>
       </div>
       {interval > 1 && (
         <div className="form-field">

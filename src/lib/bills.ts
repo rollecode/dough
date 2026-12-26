@@ -11,6 +11,10 @@ export interface BillCadenceFields {
   interval_months?: number | null;
 }
 
+// The intervals a payment can have: with these it falls in the same months every year, so due_month
+// alone says when. Any other would need the year stored too.
+export const BILL_INTERVALS = [1, 2, 3, 4, 6, 12];
+
 // Months between occurrences. Falls back to the old cadence flag for rows written before
 // interval_months existed (yearly -> 12, everything else -> 1).
 export function billInterval(bill: BillCadenceFields): number {
@@ -29,21 +33,14 @@ export function isYearly(bill: BillCadenceFields): boolean {
   return billInterval(bill) > 1;
 }
 
-// True when the bill is due in the given calendar month (YYYY-MM). Monthly bills are due every month;
-// a bill with interval N is due when the month sits on its N-month cycle anchored on due_month. The
-// absolute-month arithmetic stays correct across year boundaries for any interval.
+// billDueInMonth for a calendar month (YYYY-MM).
 export function billDueInYearMonth(bill: BillCadenceFields, ym: string): boolean {
-  const n = billInterval(bill);
-  if (n === 1) return true;
-  const [y, m] = ym.split("-").map(Number);
-  if (!y || !m) return false;
-  const abs = y * 12 + (m - 1);
-  const anchor = (bill.due_month || 1) - 1;
-  return (((abs - anchor) % n) + n) % n === 0;
+  const month = Number(ym.split("-")[1]);
+  return isMonthlyBill(bill) || (month > 0 && billDueInMonth(bill, month));
 }
 
-// Month-of-year gate for callers that only carry the month number (1-12). Exact for intervals that
-// divide 12 (2, 3, 4, 6, 12); prefer billDueInYearMonth wherever the year is known.
+// Monthly bills are due every month; one with interval N when the month (1-12) sits on its N-month
+// cycle anchored on due_month.
 export function billDueInMonth(bill: BillCadenceFields, month1to12: number): boolean {
   const n = billInterval(bill);
   if (n === 1) return true;

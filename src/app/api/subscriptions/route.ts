@@ -83,6 +83,7 @@ export async function PUT(request: Request) {
     if (!body.id) return NextResponse.json({ error: "ID required" }, { status: 400 });
     const result = updateSubscription(body);
     if (!result.found) return NextResponse.json({ error: "Subscription not found" }, { status: 404 });
+    if (result.error) return NextResponse.json({ error: result.error }, { status: 400 });
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("[subscriptions] PUT error:", error);
