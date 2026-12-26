@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getYnabToken, getYnabBudgetId, getBudgetMode } from "@/lib/household";
 import { recordTransactionAdded } from "@/lib/badges";
+import { forgetMatches } from "@/lib/matching";
 import { eventBus } from "@/lib/event-bus";
 import { categorizePayee } from "@/lib/ai/categorize";
 import { localDateIso } from "@/lib/date-utils";
@@ -287,6 +288,7 @@ export async function DELETE(request: Request) {
       const db = getDb();
       // Remove the row plus any local split siblings sharing its group
       db.prepare("DELETE FROM transactions WHERE ynab_id = ? OR split_group = ?").run(transaction_id, transaction_id);
+      forgetMatches([transaction_id]);
     } catch (err) {
       console.warn("[ynab/transaction] Local delete failed:", err);
     }

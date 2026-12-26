@@ -5,7 +5,7 @@ import { eventBus } from "./event-bus";
 import { localDateIso } from "./date-utils";
 import { INTERNAL_TRANSFER_CATEGORY, normTransferPayee, isGenericTransferPayee } from "./transaction-utils";
 import { syncLinkedLeg, syncPurchaseLegs } from "./linked-payments";
-import { autoMatchMonth } from "./matching";
+import { autoMatchMonth, forgetMatches } from "./matching";
 import { peerLeg, releasePeer, freeTransferLeg, pairLegs, markNotTransfer } from "./transfer-pairing";
 import { mergeParts, purchaseRows, toCents, totalCents, type PurchaseRow } from "./split-group";
 
@@ -206,6 +206,14 @@ function applyUpdate(userId: number, sent: LocalTransactionUpdate): { found: boo
   }
   syncPurchaseLegs(db, userId, rows.map((row) => row.ynab_id));
 
+  const months = [prev.date, newDate].map((day) => day.slice(0, 7));
+  if (merges || months[0] !== months[1] || signed > 0 !== prev.amount > 0) {
+    forgetMatches(rows.map((row) => row.ynab_id));
+    for (const month of new Set(months)) {
+      autoMatchMonth(month);
+    }
+  }
+
   eventBus.emit("data:updated", { source: "transaction-updated", userId });
   console.info("[local-transactions] Local transaction updated:", params.transaction_id);
   return { found: true };
@@ -271,28 +279,24 @@ export function createLocalTransaction(
 // effect of every removed row.
 export function deleteLocalTransaction(userId: number, transactionId: string): { found: boolean } {
   const db = getDb();
-  const row = db.prepare("SELECT split_group FROM transactions WHERE ynab_id = ?").get(transactionId) as
-    | { split_group: string }
-    | undefined;
-  if (!row) {
+  const removed = purchaseRows(db, transactionId);
+  if (removed.length === 0) {
     console.warn("[local-transactions] Delete target not found:", transactionId);
     return { found: false };
   }
-  const group = row.split_group || "";
-  if (group) {
-    const rows = db.prepare("SELECT ynab_id, amount, account_id FROM transactions WHERE split_group = ?").all(group) as { ynab_id: string; amount: number; account_id: string }[];
-    for (const r of rows) releasePeer(db, r.ynab_id);
-    for (const r of rows) db.prepare("UPDATE ynab_accounts SET balance = balance - ? WHERE id = ?").run(r.amount, r.account_id);
-    db.prepare("DELETE FROM transactions WHERE split_group = ?").run(group);
-    for (const r of rows) syncLinkedLeg(db, userId, r.ynab_id);
-  } else {
-    const prev = db.prepare("SELECT amount, account_id FROM transactions WHERE ynab_id = ?").get(transactionId) as { amount: number; account_id: string } | undefined;
-    releasePeer(db, transactionId);
-    db.prepare("DELETE FROM transactions WHERE ynab_id = ?").run(transactionId);
-    if (prev) db.prepare("UPDATE ynab_accounts SET balance = balance - ? WHERE id = ?").run(prev.amount, prev.account_id);
-    syncLinkedLeg(db, userId, transactionId);
+  db.transaction(() => {
+    for (const r of removed) {
+      releasePeer(db, r.ynab_id);
+      db.prepare("DELETE FROM transactions WHERE ynab_id = ?").run(r.ynab_id);
+      db.prepare("UPDATE ynab_accounts SET balance = balance - ? WHERE id = ?").run(r.amount, r.account_id);
+    }
+    syncPurchaseLegs(db, userId, removed.map((r) => r.ynab_id));
+  })();
+  forgetMatches(removed.map((row) => row.ynab_id));
+  for (const month of new Set(removed.map((row) => row.date.slice(0, 7)))) {
+    autoMatchMonth(month);
   }
   eventBus.emit("data:updated", { source: "transaction-deleted", userId });
-  console.info("[local-transactions] Local transaction deleted:", transactionId, group ? "(split group)" : "");
+  console.info("[local-transactions] Local transaction deleted:", transactionId, removed.length > 1 ? "(split)" : "");
   return { found: true };
 }

@@ -1,4 +1,5 @@
 import { getDb } from "@/lib/db";
+import { forgetMatches } from "@/lib/matching";
 
 type Db = ReturnType<typeof getDb>;
 
@@ -16,5 +17,6 @@ export function deleteRemoved(db: Db, since: string, kept: Set<string>): number 
   for (const id of removed) {
     db.prepare("DELETE FROM transactions WHERE ynab_id = ? OR split_group = ?").run(id, id);
   }
+  forgetMatches(removed);
   return removed.length;
 }

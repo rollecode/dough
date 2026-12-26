@@ -123,6 +123,8 @@ export function runAutoMatch(transactions: any[], month: string): { matched: num
       if (!tx.date || !String(tx.date).startsWith(month)) return false;
       const payee = tx.payee || tx.payee_name || "";
       if (!matcher(payee)) return false;
+      // A refund pays nothing, and money out is never income.
+      if (pattern.source_type === "income" ? tx.amount <= 0 : tx.amount >= 0) return false;
       // Check amount range if set (min > 0 or max > 0). A half-cent tolerance keeps an exact-price
       // match (min == max, e.g. an 11.99 subscription) robust against float rounding.
       if (pattern.min_amount > 0 || pattern.max_amount > 0) {
@@ -152,6 +154,14 @@ export function runAutoMatch(transactions: any[], month: string): { matched: num
 
   console.info("[matching] Auto-match complete:", matched, "new matches for", month);
   return { matched, details };
+}
+
+// A payment that is gone, or no longer in its month, pays nothing.
+export function forgetMatches(transactionIds: string[]): void {
+  const drop = getDb().prepare("DELETE FROM monthly_matches WHERE ynab_transaction_id = ?");
+  for (const id of transactionIds) {
+    drop.run(id);
+  }
 }
 
 // Match a month against every stored transaction in it. Runs wherever transactions arrive, so bills

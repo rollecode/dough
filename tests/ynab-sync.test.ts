@@ -71,7 +71,11 @@ test("a purchase deleted in YNAB goes with its parts, also from last month", asy
   await sync();
   splitTransaction(1, "old", [{ category: "Food", amount: 25 }, { category: "Gifts", amount: 15 }]);
   splitTransaction(1, "kept", [{ category: "Food", amount: 6 }, { category: "Gifts", amount: 4 }]);
+  const paid = db.prepare("INSERT INTO monthly_matches (source_type, source_id, month, ynab_transaction_id, amount) VALUES ('bill', 1, ?, ?, 40)");
+  paid.run(lastMonth, "old");
+  paid.run(lastMonth, "kept");
   transactions.shift();
   await sync();
+  assert.deepEqual(db.prepare("SELECT ynab_transaction_id FROM monthly_matches").pluck().all(), ["kept"]);
   assert.deepEqual(ids(), ["kept", "split_kept_1"]);
 });
