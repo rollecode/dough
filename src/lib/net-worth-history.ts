@@ -1,4 +1,5 @@
 import { getDb } from "./db";
+import { isLoan } from "./account-types";
 import { localDateIso } from "./date-utils";
 
 // Net worth over time is drawn from one saved row per day. The saved rows can lag the balances (no
@@ -20,14 +21,15 @@ const round = (n: number) => Math.round(n * 100) / 100;
 
 export function liveNetWorth(db: Db): NetWorthPoint {
   const accounts = db.prepare("SELECT type, balance FROM ynab_accounts WHERE closed = 0").all() as { type: string; balance: number }[];
-  const sumType = (t: string) => round(accounts.filter((a) => a.type === t).reduce((s, a) => s + a.balance, 0));
+  const total = (list: typeof accounts) => round(list.reduce((s, a) => s + a.balance, 0));
+  const sumType = (t: string) => total(accounts.filter((a) => a.type === t));
   return {
     date: localDateIso(),
     checking: sumType("checking"),
     savings: sumType("savings"),
     investments: sumType("otherAsset"),
-    debts: sumType("otherDebt"),
-    net_worth: round(accounts.reduce((s, a) => s + a.balance, 0)),
+    debts: total(accounts.filter(isLoan)),
+    net_worth: total(accounts),
   };
 }
 

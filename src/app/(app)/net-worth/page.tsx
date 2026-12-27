@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { isLoan } from "@/lib/account-types";
 import { bubbleWidth } from "@/lib/chart-bubble";
 import { useLocale } from "@/lib/locale-context";
 import { useTooltipTrigger } from "@/lib/use-tooltip-trigger";
@@ -115,7 +116,7 @@ export default function NetWorthPage() {
     checking: sumAcctType("checking"),
     savings: sumAcctType("savings"),
     investments: sumAcctType("otherAsset"),
-    debts: sumAcctType("otherDebt"),
+    debts: liveAccounts.filter(isLoan).reduce((s, a) => s + a.balance, 0),
     net_worth: Math.round(liveAccounts.reduce((s, a) => s + a.balance, 0) * 100) / 100,
   } : null;
 

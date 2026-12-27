@@ -1,3 +1,4 @@
+import { isLoan } from "./account-types";
 import { calculateDailyBudget, type DailyBudgetResult } from "./daily-budget";
 import { fixedCostMatcher } from "./fixed-costs";
 import { spendingFlow } from "./spending-flow";
@@ -712,8 +713,8 @@ export function buildDashboard(input: DashboardInput): DashboardModel {
 
   const accountNames = new Map(accounts.map((a) => [a.id, a.name]));
 
-  const sumType = (type: string) =>
-    round(accounts.filter((a) => a.type === type).reduce((s, a) => s + a.balance, 0));
+  const total = (list: typeof accounts) => round(list.reduce((s, a) => s + a.balance, 0));
+  const sumType = (type: string) => total(accounts.filter((a) => a.type === type));
 
   return {
     month,
@@ -820,8 +821,8 @@ export function buildDashboard(input: DashboardInput): DashboardModel {
       checking: sumType("checking"),
       savings: sumType("savings"),
       investments: sumType("otherAsset"),
-      debts: sumType("otherDebt"),
-      net_worth: round(accounts.reduce((s, a) => s + a.balance, 0)),
+      debts: total(accounts.filter(isLoan)),
+      net_worth: total(accounts),
     },
   };
 }

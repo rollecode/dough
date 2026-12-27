@@ -56,6 +56,7 @@
 * Fix lowercase start in the dashboard's caution
 * Fix debt-free time counting an extra payment nobody makes
 * Fix transfers saved without an amount reversing later
+* Fix YNAB mortgages and other loans counting as accounts
 
 ### 5.1.1: 2026-12-26
 

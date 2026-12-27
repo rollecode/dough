@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { useLocale } from "@/lib/locale-context";
 import { F } from "@/components/ui/f";
+import { isLoan } from "@/lib/account-types";
 import { TrendingDown, Landmark, PiggyBank, Clock } from "lucide-react";
 
 interface Account {
@@ -27,9 +28,9 @@ export function NetWorth({ accounts }: NetWorthProps) {
   }, []);
 
   const investments = accounts.filter((a) => a.type === "otherAsset");
-  const debts = accounts.filter((a) => a.type === "otherDebt");
+  const debts = accounts.filter(isLoan);
   // Everything else, cash and credit cards too, so the cards add up to the total.
-  const spending = accounts.filter((a) => a.type !== "otherAsset" && a.type !== "otherDebt");
+  const spending = accounts.filter((a) => a.type !== "otherAsset" && !isLoan(a));
 
   const investmentTotal = investments.reduce((s, a) => s + a.balance, 0);
   const debtTotal = debts.reduce((s, a) => s + a.balance, 0);

@@ -1,10 +1,12 @@
-import { signIn } from "./web-session";
+import { apiRequest, signIn } from "./web-session";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getDb } from "@/lib/db";
 import { localDateIso } from "@/lib/date-utils";
 import { netWorthHistory, addLegsToSnapshots } from "@/lib/net-worth-history";
 import { GET as loadAccounts } from "@/app/api/ynab/sync/route";
+import { GET as apiNetWorth } from "@/app/api/v1/net-worth/route";
+import { GET as apiDashboard } from "@/app/api/v1/dashboard/route";
 
 const db = getDb();
 db.prepare("INSERT OR IGNORE INTO users (id, email, password_hash) VALUES (1, 'n@example.com', 'x')").run();
@@ -37,4 +39,19 @@ test("the saved day counts the accounts the live figure counts", async () => {
   await loadAccounts();
   const saved = db.prepare("SELECT net_worth FROM net_worth_snapshots WHERE date = ?").pluck().get(localDateIso());
   assert.equal(saved, netWorthHistory(db).at(-1)?.net_worth);
+});
+
+test("a loan counts as debt under each of YNAB's loan types", async () => {
+  const figures = async () => {
+    const api = await (await apiNetWorth(await apiRequest("/api/v1/net-worth"))).json();
+    const dashboard = await (await apiDashboard(await apiRequest("/api/v1/dashboard"))).json();
+    return [netWorthHistory(db).at(-1)?.debts, api.current.debts, dashboard.net_worth.debts];
+  };
+  assert.deepEqual(await figures(), [-400, -400, -400]);
+  const add = db.prepare("INSERT INTO ynab_accounts (id, name, type, balance) VALUES (?, ?, ?, -100)");
+  const loans = ["mortgage", "autoLoan", "studentLoan", "personalLoan", "medicalDebt", "otherLiability"];
+  for (const type of [...loans, "creditCard", "lineOfCredit"]) {
+    add.run(`nw-${type}`, type, type);
+  }
+  assert.deepEqual(await figures(), [-1000, -1000, -1000]);
 });
