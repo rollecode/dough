@@ -88,6 +88,18 @@ test("next month's reserved saving stays out of the budget for the whole payday"
   assert.equal(today(), 170);
 });
 
+test("a payday before the month's last day gives the same budget on every load", () => {
+  at("2027-01-29");
+  set("reserve_next_month_saving", "1");
+  set("saving_rate", "620");
+  addIncome(3000, 29);
+  addAccount("Bank", "checking", 3000);
+  for (const reserved of ["2027-01", ""]) {
+    set("last_reservation_month", reserved);
+    assert.deepEqual([today(), today()], [170, 170]);
+  }
+});
+
 test("tomorrow's budget counts the pay arriving tomorrow, also over a month's end", () => {
   addAccount("Bank", "checking", 60);
   addIncome(2000, 16);

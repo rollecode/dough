@@ -448,7 +448,7 @@ export function buildDashboard(input: DashboardInput): DashboardModel {
     today,
     daysInMonth,
     extraSavingReserve: shouldReserveNow ? savingRate : 0,
-    skipCurrentMonthSaving: lastReservationMonth === month,
+    skipCurrentMonthSaving: shouldReserveNow || lastReservationMonth === month,
     goodMonthLevel,
     dailyCap,
     heldBackThisMonth,
