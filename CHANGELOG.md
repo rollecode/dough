@@ -50,6 +50,7 @@
 * Fix open transactions list missing splits made elsewhere
 * Fix credit cards missing from Accounts and net worth cards
 * Fix AI summary failing on a new install until restart
+* Fix opened investment listing its payments twice
 
 ### 5.1.1: 2026-12-26
 

@@ -739,7 +739,6 @@ export default function InvestmentsPage() {
                               <InvestmentFields inv={inv} ticker={td} saving={saving === inv.id} onChange={(f, v) => updateInvestment(inv.id, f, v)} onTicker={(v) => setInvestments((prev) => prev.map((i) => i.id === inv.id ? { ...i, ticker: v, edited: [...(i.edited ?? []), "ticker"] } : i))} onSave={() => saveOverride(inv)} />
                               <BudgetLinkControl linkType="investment_account" targetId={inv.id} />
                               <AccountPayments payments={inv.payments} />
-              <AccountPayments payments={inv.payments} />
                             </div>
                           </div>
                         </td>
