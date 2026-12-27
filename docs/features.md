@@ -147,7 +147,7 @@
 - A payment filed under the linked category lowers the debt on its own date, like a YNAB transfer to a tracking account; editing or deleting the payment moves or removes it, and a payment already entered on the debt by hand is reused
 - Each debt lists its payments, charges and balance adjustments
 - Reconcile by entering the balance the lender shows: the difference is booked as a dated adjustment, and payments dated before it are not booked again
-- Snowball and avalanche payoff strategies with charts
+- Snowball and avalanche payoff strategies with charts; a debt with no payment set is counted at 50 a month, and the page says so
 - AI debt payoff suggestion (shared cache)
 - Closed account sync from YNAB
 

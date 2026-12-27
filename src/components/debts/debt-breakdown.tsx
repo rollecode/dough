@@ -17,7 +17,8 @@ const DEBT_COLORS = ["var(--cat-1)", "var(--cat-2)", "var(--cat-3)", "var(--cat-
 
 // All debts on one bar: green is what has been paid off, each colour what one debt still owes. The
 // debt-free date comes from the payoff plan at today's payments; months is 0 when it never ends.
-export function DebtBreakdown({ debts, debtFreeMonths }: { debts: DebtSlice[]; debtFreeMonths: number }) {
+// `assumed` says which payments the date takes for granted, empty when each debt has its own.
+export function DebtBreakdown({ debts, debtFreeMonths, assumed }: { debts: DebtSlice[]; debtFreeMonths: number; assumed: string }) {
   const { locale, mask } = useLocale();
   const fi = locale === "fi";
 
@@ -56,7 +57,7 @@ export function DebtBreakdown({ debts, debtFreeMonths }: { debts: DebtSlice[]; d
           <div className="debt-breakdown-free">
             <p className="debt-breakdown-label">{fi ? "Velaton arviolta" : "Debt-free around"}</p>
             <p className="debt-breakdown-month">{freeMonth}</p>
-            <p className="debt-breakdown-sub">{duration} {fi ? "nykyisillä maksuilla" : "at today's payments"}</p>
+            <p className="debt-breakdown-sub">{duration}{assumed ? `. ${assumed}` : fi ? " nykyisillä maksuilla" : " at today's payments"}</p>
           </div>
         )}
       </div>

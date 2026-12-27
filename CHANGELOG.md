@@ -52,6 +52,7 @@
 * Fix AI summary failing on a new install until restart
 * Fix opened investment listing its payments twice
 * Fix debt charts cutting amounts of 100k and more
+* Fix debt-free dates hiding the payment they assume
 
 ### 5.1.1: 2026-12-26
 

@@ -21,7 +21,14 @@ export interface Payoff {
 }
 
 // A debt with no payment set still has to be paid something, or the simulation never ends.
-const ASSUMED_MINIMUM = 50;
+export const ASSUMED_MINIMUM = 50;
+
+const paymentOf = (d: PayoffDebt) => d.minimumPayment || d.monthlyTarget || 0;
+
+const lacksPayment = (d: PayoffDebt) => d.balance > 0 && !paymentOf(d);
+
+// Whether the payoff rests on a payment nobody has set.
+export const assumesPayment = (debts: PayoffDebt[]) => debts.some(lacksPayment);
 
 // Ten years. Past that the answer is "not on these payments", not a longer number.
 const HORIZON_MONTHS = 120;
@@ -68,7 +75,7 @@ export function calculatePayoff(
   const sorted = [...debts].sort(sortFn);
   const balances = sorted.map((d) => d.balance);
   const rates = sorted.map((d) => d.interestRate / 100 / 12);
-  const minPayments = sorted.map((d) => d.minimumPayment || d.monthlyTarget || ASSUMED_MINIMUM);
+  const minPayments = sorted.map((d) => (lacksPayment(d) ? ASSUMED_MINIMUM : paymentOf(d)));
   const timeline: { month: string; total: number }[] = [];
   let month = 0;
   let totalInterest = 0;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calculatePayoff, snowball, avalanche } from "@/lib/debt-payoff";
+import { assumesPayment, calculatePayoff, snowball, avalanche } from "@/lib/debt-payoff";
 
 const debts = [
   { balance: 1810, interestRate: 0, minimumPayment: 100 },
@@ -44,4 +44,14 @@ test("a payoff counted on the 31st names each month once", (t) => {
 test("a debt left after ten years is not cleared, one paid in the last month is", () => {
   assert.equal(snowball([{ balance: 150000, interestRate: 4, minimumPayment: 700 }]).cleared, false);
   assert.equal(snowball([{ balance: 12000, interestRate: 0, minimumPayment: 100 }]).cleared, true);
+});
+
+test("a payment is assumed only for a debt still owed that has none", () => {
+  const owed = { balance: 1000, interestRate: 0, minimumPayment: 100 };
+  const unpaid = { balance: 1000, interestRate: 0, minimumPayment: 0 };
+  const cleared = { balance: 0, interestRate: 0, minimumPayment: 0 };
+  assert.equal(assumesPayment([owed, unpaid]), true);
+  assert.equal(assumesPayment([owed, cleared]), false);
+  assert.equal(snowball([owed, cleared]).months, 10);
+  assert.equal(snowball([unpaid]).months, 20);
 });

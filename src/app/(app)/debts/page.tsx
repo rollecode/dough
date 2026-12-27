@@ -1,6 +1,6 @@
 "use client";
 
-import { calculatePayoff, type Payoff } from "@/lib/debt-payoff";
+import { ASSUMED_MINIMUM, assumesPayment, calculatePayoff, type Payoff } from "@/lib/debt-payoff";
 import { debtEdits } from "@/lib/debt-edits";
 import { Fragment, useState, useEffect, useRef } from "react";
 import { useLocale } from "@/lib/locale-context";
@@ -347,6 +347,12 @@ export default function DebtsPage() {
   const payoffTime = (payoff: Payoff) =>
     payoff.cleared ? formatDuration(payoff.months, locale) : locale === "fi" ? "Yli 10 vuotta" : "Over 10 years";
 
+  const assumed = !assumesPayment(debts)
+    ? ""
+    : locale === "fi"
+    ? `Oletuksena ${ASSUMED_MINIMUM} €/kk veloille, joille ei ole asetettu maksua`
+    : `Assumes ${ASSUMED_MINIMUM} €/month for debts with no payment set`;
+
   if (loading) {
     return (
       <div className="page-loading">
@@ -427,6 +433,7 @@ export default function DebtsPage() {
             <div>
               <p className="metric-card-label">{t.debts.debtFreeIn}</p>
               <p className="metric-card-value">{payoffTime(snowball)}</p>
+              {assumed && <p className="metric-card-note">{assumed}</p>}
             </div>
           </div>
         </Card>
@@ -444,6 +451,7 @@ export default function DebtsPage() {
             effectiveOriginal: d.originalAmount > 0 ? d.originalAmount : d.suggestedOriginal,
           }))}
           debtFreeMonths={atCurrentPayments.cleared ? atCurrentPayments.months : 0}
+          assumed={assumed}
         />
       )}
 
@@ -639,7 +647,7 @@ export default function DebtsPage() {
             ].map(({ key, data, desc }) => (
               <TabsContent key={key} value={key}>
                 <Card className="metric-card">
-                  <p className="payoff-desc">{desc}</p>
+                  <p className="payoff-desc">{assumed ? `${desc}. ${assumed}.` : desc}</p>
                   <div className="payoff-stats">
                     <div>
                       <span className="payoff-stats-label">{t.debts.debtFree} </span>
