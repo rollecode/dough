@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { MonthNav } from "@/components/shared/month-nav";
 import { thisMonth } from "@/lib/month";
 import { useLocale } from "@/lib/locale-context";
+import { foldSplits, type Entry } from "@/lib/fold-splits";
 import { isTransfer, transferCategoryLabel, transferCounterpartName } from "@/lib/transaction-utils";
 import { useYnab, type YnabTransaction } from "@/lib/ynab-context";
 import { useEvent } from "@/lib/use-events";
@@ -45,29 +46,6 @@ export function accountSlug(name: string): string {
   return name.toLowerCase()
     .replace(/ä/g, "a").replace(/ö/g, "o").replace(/å/g, "a")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-}
-
-type Entry = YnabTransaction & { isSplit?: boolean; parts?: { category: string; amount: number }[] };
-
-// Fold split rows (sharing a split_group) into one entry showing the total and its parts.
-function foldSplits(rows: YnabTransaction[]): Entry[] {
-  const groups = new Map<string, YnabTransaction[]>();
-  const out: Entry[] = [];
-  for (const tx of rows) {
-    if (tx.split_group) {
-      const arr = groups.get(tx.split_group) ?? [];
-      arr.push(tx);
-      groups.set(tx.split_group, arr);
-    } else {
-      out.push(tx);
-    }
-  }
-  for (const [gid, parts] of groups) {
-    const parent = parts.find((r) => r.id === gid) ?? parts[0];
-    const total = Math.round(parts.reduce((s, r) => s + r.amount, 0) * 100) / 100;
-    out.push({ ...parent, amount: total, isSplit: true, parts: parts.map((r) => ({ category: r.category, amount: r.amount })) });
-  }
-  return out;
 }
 
 export default function TransactionsPage() {
