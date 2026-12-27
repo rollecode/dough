@@ -353,7 +353,7 @@ export default function DebtsPage() {
     ? `Oletuksena ${ASSUMED_MINIMUM} €/kk veloille, joille ei ole asetettu maksua`
     : `Assumes ${ASSUMED_MINIMUM} €/month for debts with no payment set`;
   // The payoff plans also count the extra payment typed above them.
-  const extraNote = !(extraPayment > 0) ? "" : locale === "fi" ? ` ja lisäksi ${extraPayment} €/kk` : `, plus the extra ${extraPayment} €/month`;
+  const extraNote = !(extraPayment > 0) ? "" : locale === "fi" ? `, ja lisäksi ${extraPayment} €/kk` : `, plus the extra ${extraPayment} €/month`;
 
   if (loading) {
     return (
