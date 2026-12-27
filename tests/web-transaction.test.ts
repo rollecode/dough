@@ -2,6 +2,7 @@ import { jsonRequest, signIn } from "./web-session";
 import { before, test } from "node:test";
 import assert from "node:assert/strict";
 import { getDb } from "@/lib/db";
+import { eventBus } from "@/lib/event-bus";
 import { setHouseholdSetting } from "@/lib/household";
 import { POST } from "@/app/api/ynab/transaction/route";
 
@@ -24,6 +25,14 @@ test("a purchase entered on the web lowers the loan and marks its bill paid", as
   assert.equal(res.status, 200);
   assert.deepEqual([balance("chk"), balance("loan")], [400, -900]);
   assert.ok(db.prepare("SELECT 1 FROM monthly_matches WHERE source_id = ? AND month = '2026-10'").get(bill));
+});
+
+test("a purchase entered on the web is announced under the name the pages listen for", async () => {
+  const seen: unknown[] = [];
+  const stop = eventBus.subscribe((e) => seen.push(e.data));
+  await POST(jsonRequest("POST", { account_id: "chk", amount: "5", payee_name: "Shop", category: "Food" }));
+  stop();
+  assert.deepEqual(seen, [{ source: "transaction-added", userId: 1 }]);
 });
 
 test("a purchase on an unknown account is refused", async () => {

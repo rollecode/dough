@@ -270,7 +270,7 @@ export function createLocalTransaction(
   syncLinkedLeg(db, userId, id);
   autoMatchMonth(date.slice(0, 7));
 
-  eventBus.emit("data:updated", { source: "transaction-created", userId });
+  eventBus.emit("data:updated", { source: "transaction-added", userId });
   console.info("[local-transactions] Local transaction created:", id);
   return { id };
 }
