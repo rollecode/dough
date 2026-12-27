@@ -44,6 +44,7 @@
 * Fix saved net worth and its forecast leaving out cash accounts
 * Fix month comparison counting this month's days in last month
 * Fix Dougie expecting pay that has already arrived
+* Fix retyping a transfer's amount reversing it
 
 ### 5.1.1: 2026-12-26
 

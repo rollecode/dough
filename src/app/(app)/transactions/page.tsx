@@ -166,9 +166,9 @@ export default function TransactionsPage() {
   };
 
   const saveFields = async (tx: NonNullable<typeof editTx>, category: string, transferTo?: string) => {
-    // Income is stored positive (Ready to Assign); a transfer keeps its current sign and the
-    // internal-transfer category; an expense keeps the picked category and stays negative.
-    const inflow = editType === "income" ? true : editType === "transfer" ? tx.amount >= 0 : false;
+    // Income is stored positive (Ready to Assign); a transfer keeps the direction it was opened with and
+    // the internal-transfer category; an expense keeps the picked category and stays negative.
+    const inflow = editType === "income" ? true : editType === "transfer" ? (openedRef.current.tx?.amount ?? 0) >= 0 : false;
     const res = await fetch("/api/ynab/transaction", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -560,7 +560,7 @@ export default function TransactionsPage() {
               <div className="form-grid-2">
                 <div className="form-field">
                   <Label>{locale === "fi" ? "Summa" : "Amount"}</Label>
-                  <Input id="edit-tx-amount" type="number" step="0.01" value={Math.abs(editTx.amount)} onChange={(e) => setEditTx({ ...editTx, amount: editTx.amount < 0 ? -Math.abs(parseFloat(e.target.value) || 0) : Math.abs(parseFloat(e.target.value) || 0) })} onFocus={(e) => e.currentTarget.select()} />
+                  <Input id="edit-tx-amount" type="number" step="0.01" value={Math.abs(editTx.amount)} onChange={(e) => setEditTx({ ...editTx, amount: Math.abs(parseFloat(e.target.value) || 0) })} onFocus={(e) => e.currentTarget.select()} />
                 </div>
                 <div className="form-field">
                   <Label>{locale === "fi" ? "Päivämäärä" : "Date"}</Label>
