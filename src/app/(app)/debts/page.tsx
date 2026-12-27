@@ -87,7 +87,7 @@ function DebtSparkline({ data, uid, height = 56, detailed = false, tooltip = tru
             <>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
               <XAxis dataKey="month" interval="equidistantPreserveStart" minTickGap={16} tickMargin={8} tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} />
-              <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} tickFormatter={(v) => mask(v >= 1000 ? `${(v / 1000).toFixed(1)}k €` : `${Math.round(v)} €`)} width={61} />
+              <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} tickFormatter={(v) => mask(v >= 1000 ? `${(v / 1000).toFixed(1)}k €` : `${Math.round(v)} €`)} width={72} />
             </>
           )}
           {tooltip && (
@@ -662,7 +662,7 @@ export default function DebtsPage() {
                           </defs>
                           <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
                           <XAxis dataKey="month" interval="equidistantPreserveStart" minTickGap={16} tickMargin={8} tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} />
-                          <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} tickFormatter={(v) => mask(v >= 1000 ? `${String(+(v / 1000).toFixed(1)).replace(".", ",")}k €` : `${Math.round(v)} €`)} width={54} />
+                          <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 16 }} tickLine={false} axisLine={false} tickFormatter={(v) => mask(v >= 1000 ? `${String(+(v / 1000).toFixed(1)).replace(".", ",")}k €` : `${Math.round(v)} €`)} width={72} />
                           <Tooltip
                             trigger={tooltipTrigger}
                             content={({ active, payload, label }) =>
