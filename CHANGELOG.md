@@ -54,6 +54,7 @@
 * Fix debt charts cutting amounts of 100k and more
 * Fix debt-free dates hiding the payment they assume
 * Fix lowercase start in the dashboard's caution
+* Fix debt-free time counting an extra payment nobody makes
 * Fix transfers saved without an amount reversing later
 
 ### 5.1.1: 2026-12-26

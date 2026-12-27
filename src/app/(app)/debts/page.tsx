@@ -352,6 +352,8 @@ export default function DebtsPage() {
     : locale === "fi"
     ? `Oletuksena ${ASSUMED_MINIMUM} €/kk veloille, joille ei ole asetettu maksua`
     : `Assumes ${ASSUMED_MINIMUM} €/month for debts with no payment set`;
+  // The payoff plans also count the extra payment typed above them.
+  const extraNote = !(extraPayment > 0) ? "" : locale === "fi" ? ` ja lisäksi ${extraPayment} €/kk` : `, plus the extra ${extraPayment} €/month`;
 
   if (loading) {
     return (
@@ -432,7 +434,7 @@ export default function DebtsPage() {
             </div>
             <div>
               <p className="metric-card-label">{t.debts.debtFreeIn}</p>
-              <p className="metric-card-value">{payoffTime(snowball)}</p>
+              <p className="metric-card-value">{payoffTime(atCurrentPayments)}</p>
               {assumed && <p className="metric-card-note">{assumed}</p>}
             </div>
           </div>
@@ -647,7 +649,7 @@ export default function DebtsPage() {
             ].map(({ key, data, desc }) => (
               <TabsContent key={key} value={key}>
                 <Card className="metric-card">
-                  <p className="payoff-desc">{assumed ? `${desc}. ${assumed}.` : desc}</p>
+                  <p className="payoff-desc">{assumed ? `${desc}. ${assumed}${extraNote}.` : desc}</p>
                   <div className="payoff-stats">
                     <div>
                       <span className="payoff-stats-label">{t.debts.debtFree} </span>
