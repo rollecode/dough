@@ -137,7 +137,7 @@
 
 ### Debts
 
-- From YNAB otherDebt accounts, or added manually
+- From YNAB otherDebt accounts, or added manually; a new one is off budget, so its balance does not touch Ready to Assign
 - Must-pay priority flag
 - Editable interest rates, monthly payments and original (starting) amount
 - Debt breakdown donut: each debt's share, overall payoff progress, and amount paid this month
@@ -153,7 +153,7 @@
 
 ### Investments
 
-- From YNAB otherAsset accounts, or added manually
+- From YNAB otherAsset accounts, or added manually; a new one is off budget, so its value does not touch Ready to Assign
 - Editable monthly contribution amount and expected return percentage
 - Ticker tracking with Yahoo Finance and Seligson fund scraping
 - Two side-by-side charts (stacked on mobile): a compound-growth forecast and "Your progress" - your actual total value over time, one point per manual value save

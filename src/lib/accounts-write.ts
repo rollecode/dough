@@ -13,6 +13,9 @@ import { localDateIso } from "./date-utils";
 // cleared_balance is kept only for API clients that decode it and always equals balance.
 export const ACCOUNT_BALANCES_SQL = "ROUND(balance, 2) AS balance, ROUND(balance, 2) AS cleared_balance";
 
+// Loans and investments are tracked beside the budget, as in YNAB.
+const TRACKING_TYPES = ["otherDebt", "otherAsset"];
+
 export interface AccountCreate {
   name: string;
   type?: string;
@@ -25,7 +28,7 @@ export function createAccount(userId: number, p: AccountCreate): { id: string } 
   if (!name) return { error: "name required" };
   const type = String(p.type || "checking").trim();
   const balance = isFinite(Number(p.balance)) ? Math.round(Number(p.balance) * 100) / 100 : 0;
-  const onBudget = p.on_budget === false ? 0 : 1;
+  const onBudget = p.on_budget ?? !TRACKING_TYPES.includes(type) ? 1 : 0;
   const id = `local_${randomUUID()}`;
   const db = getDb();
   const maxOrder = (db.prepare("SELECT COALESCE(MAX(sort_order), -1) AS m FROM ynab_accounts").get() as { m: number }).m;

@@ -45,6 +45,7 @@
 * Fix month comparison counting this month's days in last month
 * Fix Dougie expecting pay that has already arrived
 * Fix retyping a transfer's amount reversing it
+* Fix new loans and investments changing Ready to Assign
 
 ### 5.1.1: 2026-12-26
 

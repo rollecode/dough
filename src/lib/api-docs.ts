@@ -113,7 +113,7 @@ export const SECTIONS: Section[] = [
           { name: "name", type: "string", required: true, description: "What the account is called." },
           { name: "type", type: "string", description: "checking, savings, otherAsset or otherDebt. Defaults to checking." },
           { name: "balance", type: "number", description: "Starting balance. cleared_balance in reads always equals balance." },
-          { name: "on_budget", type: "boolean", description: "Defaults to true." },
+          { name: "on_budget", type: "boolean", description: "Defaults to false for otherAsset and otherDebt, to true for other types." },
         ],
       },
       {

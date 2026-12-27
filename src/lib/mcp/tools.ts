@@ -350,12 +350,12 @@ export function buildMcpServer(api: DoughApi): McpServer {
   server.registerTool(
     "dough_create_account",
     {
-      description: "Create a manual account. type is checking/savings/otherAsset (investment)/otherDebt (loan). balance seeds the opening balance. on_budget=false for tracking accounts (investments/debts). Requires a write-scoped key.",
+      description: "Create a manual account. type is checking/savings/otherAsset (investment)/otherDebt (loan). balance seeds the opening balance. Investments and loans are created off budget unless on_budget=true. Requires a write-scoped key.",
       inputSchema: {
         name: z.string(),
         type: z.string().optional().describe("checking (default), savings, otherAsset, otherDebt"),
         balance: z.number().optional(),
-        on_budget: z.boolean().optional().describe("false for tracking accounts (investments, debts)"),
+        on_budget: z.boolean().optional().describe("defaults to false for otherAsset and otherDebt, to true for other types"),
       },
     },
     (args) => reply(api.post("accounts/create", args))

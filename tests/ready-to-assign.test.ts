@@ -3,7 +3,7 @@ import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { getDb } from "@/lib/db";
 import { localDateIso } from "@/lib/date-utils";
-import { updateAccount } from "@/lib/accounts-write";
+import { createAccount, updateAccount } from "@/lib/accounts-write";
 import { cashFlowForMonth } from "@/lib/budget-math";
 import { isTransfer } from "@/lib/transaction-utils";
 import { applyAutoAssign } from "@/lib/auto-assign";
@@ -52,6 +52,17 @@ test("an opening balance counts before anything is assigned or spent", async () 
   db.prepare("INSERT INTO category_opening_balances (category_id, anchor_month, balance) VALUES (?, ?, 500)").run(buffer, monthFrom(-1));
   assert.deepEqual(await budget(), { left: 1000, available: { Buffer: 500, Trip: 0 } });
   assert.deepEqual(moveBudget({ month, from_category_id: buffer, to_category_id: trip, amount: 200 }), { moved: 200 });
+});
+
+test("a new loan or investment stays off the budget unless the caller says otherwise", async () => {
+  addAccount("Main", 1000);
+  createAccount(1, { name: "Loan", type: "otherDebt", balance: -1000 });
+  createAccount(1, { name: "Fund", type: "otherAsset", balance: 5000 });
+  assert.equal((await budget()).left, 1000);
+  createAccount(1, { name: "Card", type: "creditCard", balance: -200 });
+  assert.equal((await budget()).left, 800);
+  createAccount(1, { name: "Pot", type: "otherAsset", balance: 50, on_budget: true });
+  assert.equal((await budget()).left, 850);
 });
 
 test("a purchase from an account left out of the budget changes nothing in it", async () => {
