@@ -62,7 +62,7 @@ export const fi = {
     endOfMonthEstimate: "Kuun lopun arvio",
     daysUntilNextIncome: "päivää seuraavaan rahapäivään",
     cutNonEssentials: "Vain välttämättömät menot jatkossa",
-    beCareful: "maltilla eteenpäin",
+    beCareful: "Maltilla eteenpäin",
     spendingThisMonth: "Kulut tässä kuussa",
     monthlyCashFlow: "Kuukausittainen kassavirta",
     topCategories: "Suurimmat kuluerät",

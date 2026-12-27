@@ -62,7 +62,7 @@ export const en = {
     endOfMonthEstimate: "End of month estimate",
     daysUntilNextIncome: "days until next income",
     cutNonEssentials: "Cut non-essentials going forward",
-    beCareful: "be careful",
+    beCareful: "Be careful",
     spendingThisMonth: "Spending this month",
     monthlyCashFlow: "Monthly cash flow",
     topCategories: "Top categories",
