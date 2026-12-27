@@ -168,6 +168,11 @@ export default function TransactionsPage() {
 
   const handleEditSave = async () => {
     if (!editTx) return;
+    // The amount's sign is the only record of a transfer's direction, and 0 has none.
+    if (editType === "transfer" && !editTx.amount) {
+      saveFailed(locale === "fi" ? "Siirrolle tarvitaan summa" : "A transfer needs an amount");
+      return;
+    }
     setEditSaving(true);
     setEditError("");
     try {
