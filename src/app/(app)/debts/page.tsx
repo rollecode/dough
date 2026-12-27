@@ -1,6 +1,7 @@
 "use client";
 
 import { calculatePayoff, type Payoff } from "@/lib/debt-payoff";
+import { debtEdits } from "@/lib/debt-edits";
 import { Fragment, useState, useEffect, useRef } from "react";
 import { useLocale } from "@/lib/locale-context";
 import { useTooltipTrigger } from "@/lib/use-tooltip-trigger";
@@ -303,13 +304,7 @@ export default function DebtsPage() {
       await fetch("/api/debts", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ynab_account_id: debt.id,
-          interest_rate: debt.interestRate,
-          minimum_payment: debt.minimumPayment,
-          due_day: debt.dueDay,
-          original_amount: debt.originalAmount,
-        }),
+        body: JSON.stringify(debtEdits(debt)),
       });
       loadDebts(); // a changed balance adds an adjustment to the payments list
     } catch (err) {

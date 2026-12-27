@@ -1,12 +1,13 @@
-import { apiRequest, signIn } from "./web-session";
+import { apiRequest, jsonRequest, signIn } from "./web-session";
 import { before, test } from "node:test";
 import assert from "node:assert/strict";
 import { getDb } from "@/lib/db";
-import { GET as webDebts } from "@/app/api/debts/route";
+import { GET as webDebts, PUT as saveDebt } from "@/app/api/debts/route";
 import { GET as apiDebts } from "@/app/api/v1/debts/route";
 import { GET as apiNetWorth } from "@/app/api/v1/net-worth/route";
 import { localDateIso } from "@/lib/date-utils";
 import { createAccount } from "@/lib/accounts-write";
+import { debtEdits } from "@/lib/debt-edits";
 import { reorderDebts } from "@/lib/debts-write";
 
 const db = getDb();
@@ -85,4 +86,26 @@ test("a debt opened this month does not count its category's earlier spending as
   const api = await readDebts();
   assert.equal(web.debts.find((d: { id: string }) => d.id === id).monthlyPayment, 0);
   assert.equal(api.debts.find((d: { ynab_account_id: string }) => d.ynab_account_id === id).paid_this_month, 0);
+});
+
+test("saving another field keeps the payment following the budget", async () => {
+  addDebt("Roof", -3000);
+  const category = db.prepare("INSERT INTO categories (name, debt_account_id) VALUES ('Roof loan', 'Roof')").run().lastInsertRowid;
+  const budget = (amount: number) =>
+    db.prepare("INSERT OR REPLACE INTO monthly_category_budgets (category_id, month, budgeted) VALUES (?, ?, ?)").run(category, localDateIso().slice(0, 7), amount);
+  const roof = async () => (await (await webDebts()).json()).debts.find((d: { id: string }) => d.id === "Roof");
+  const type = async (field: string, value: number) =>
+    saveDebt(jsonRequest("PUT", debtEdits({ ...(await roof()), [field]: value, edited: [field] })));
+
+  budget(130);
+  await type("dueDay", 12);
+  budget(222);
+  assert.deepEqual([(await roof()).dueDay, (await roof()).minimumPayment], [12, 222]);
+
+  await type("minimumPayment", 150);
+  await type("interestRate", 4);
+  assert.deepEqual([(await roof()).minimumPayment, (await roof()).interestRate, (await roof()).dueDay], [150, 4, 12]);
+
+  await type("minimumPayment", 0);
+  assert.equal((await roof()).minimumPayment, 222);
 });

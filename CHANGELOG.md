@@ -40,6 +40,7 @@
 * Fix paid debts' payments vanishing from the net worth forecast
 * Fix debts that never clear shown as 10 years
 * Fix reordering debts dropping payments set in the budget
+* Fix saving a debt freezing a payment set in the budget
 * Fix saved net worth and its forecast leaving out cash accounts
 * Fix month comparison counting this month's days in last month
 * Fix Dougie expecting pay that has already arrived
