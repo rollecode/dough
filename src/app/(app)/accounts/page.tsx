@@ -32,12 +32,12 @@ interface Account {
 }
 
 // Spending accounts shown on /accounts; debts live in /debts, investments in /investments
-const SPENDING_TYPES = ["checking", "savings", "cash"];
+const SPENDING_TYPES = ["checking", "savings", "cash", "creditCard"];
 const isSpending = (type: string) => SPENDING_TYPES.includes(type);
 
 function typeLabel(type: string, locale: string): string {
-  const fi: Record<string, string> = { checking: "Käyttötili", savings: "Säästötili", cash: "Käteinen", otherAsset: "Sijoitus", otherDebt: "Velka" };
-  const en: Record<string, string> = { checking: "Checking", savings: "Savings", cash: "Cash", otherAsset: "Asset", otherDebt: "Debt" };
+  const fi: Record<string, string> = { checking: "Käyttötili", savings: "Säästötili", cash: "Käteinen", creditCard: "Luottokortti", otherAsset: "Sijoitus", otherDebt: "Velka" };
+  const en: Record<string, string> = { checking: "Checking", savings: "Savings", cash: "Cash", creditCard: "Credit card", otherAsset: "Asset", otherDebt: "Debt" };
   return (locale === "fi" ? fi : en)[type] || type;
 }
 

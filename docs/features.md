@@ -100,7 +100,7 @@
 
 ### Accounts
 
-- Manage accounts without YNAB: add, edit, close and delete manual accounts
+- Manage accounts without YNAB: add, edit, close and delete manual checking, savings, cash and credit card accounts
 - Closed accounts are collapsed into a toggle section (like hidden budget categories), expandable on demand
 - Mark a spending account and exclude accounts from the budget - payments from an excluded account do not lower a category
 - Per-account AI notes and source badges for manual, Synci and YNAB accounts
@@ -184,6 +184,7 @@
 - Snapshot history with area chart and forecast line
 - 20-year projection modeling cash, investments, and debts separately
 - Auto-snapshot on every sync
+- The accounts, investments and debts figures add up to the total: a credit card counts under accounts, loans under debts
 - The chart always ends at today's live balances, and a debt or investment payment booked late is written back into the saved days from its date on
 
 ### Settings

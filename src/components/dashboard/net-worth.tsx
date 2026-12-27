@@ -28,11 +28,12 @@ export function NetWorth({ accounts }: NetWorthProps) {
 
   const investments = accounts.filter((a) => a.type === "otherAsset");
   const debts = accounts.filter((a) => a.type === "otherDebt");
-  const checking = accounts.filter((a) => a.type === "checking" || a.type === "savings");
+  // Everything else, cash and credit cards too, so the cards add up to the total.
+  const spending = accounts.filter((a) => a.type !== "otherAsset" && a.type !== "otherDebt");
 
   const investmentTotal = investments.reduce((s, a) => s + a.balance, 0);
   const debtTotal = debts.reduce((s, a) => s + a.balance, 0);
-  const checkingTotal = checking.reduce((s, a) => s + a.balance, 0);
+  const spendingTotal = spending.reduce((s, a) => s + a.balance, 0);
   const netWorth = accounts.reduce((s, a) => s + a.balance, 0);
 
   return (
@@ -52,7 +53,7 @@ export function NetWorth({ accounts }: NetWorthProps) {
             </div>
             <div>
               <p className="net-worth-card-label">{t.dashboard.accounts}</p>
-              <p className="net-worth-card-value"><F v={checkingTotal} /></p>
+              <p className="net-worth-card-value"><F v={spendingTotal} /></p>
             </div>
           </div>
         </Card>

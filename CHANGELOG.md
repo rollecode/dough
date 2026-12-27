@@ -48,6 +48,7 @@
 * Fix new loans and investments changing Ready to Assign
 * Fix split parts changing places on each save
 * Fix open transactions list missing splits made elsewhere
+* Fix credit cards missing from Accounts and net worth cards
 
 ### 5.1.1: 2026-12-26
 

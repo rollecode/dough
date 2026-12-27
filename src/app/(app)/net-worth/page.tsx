@@ -298,7 +298,7 @@ export default function NetWorthPage() {
                   </div>
                   <div>
                     <p className="net-worth-card-label">{t.dashboard.accounts}</p>
-                    <p className="net-worth-card-value"><F v={latest.checking + latest.savings} s=" €" /></p>
+                    <p className="net-worth-card-value"><F v={latest.net_worth - latest.investments - latest.debts} s=" €" /></p>
                   </div>
                 </div>
               </Card>
