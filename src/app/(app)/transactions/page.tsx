@@ -67,7 +67,7 @@ export default function TransactionsPage() {
   // Reload the viewed month when transactions change (add/edit/delete/sync).
   useEvent("data:updated", useCallback((d: unknown) => {
     const evt = d as { source?: string };
-    if (["transaction-added", "transaction-updated", "transaction-deleted", "ynab-sync", "synci-sync"].includes(evt.source || "")) {
+    if (["transaction-added", "transaction-updated", "transaction-deleted", "transaction-split", "ynab-sync", "synci-sync"].includes(evt.source || "")) {
       loadMonth(month);
     }
   }, [loadMonth, month]));
