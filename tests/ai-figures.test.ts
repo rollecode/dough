@@ -68,6 +68,14 @@ test("the summary's budget without bills keeps only the must-pay ones", async ()
   assert.equal((await askSummary()).budget, 100);
 });
 
+test("the summary's budget without bills keeps a must-pay subscription", async () => {
+  await at("2027-03-05");
+  set("budget_include_bills", "0");
+  addBank(1400);
+  db.prepare("INSERT INTO subscriptions (name, amount, due_day, is_priority) VALUES ('Phone', 140, 10, 1)").run();
+  assert.equal((await askSummary()).budget, 90);
+});
+
 test("the summary's daily budget starts from the morning's balance", async () => {
   await at("2027-03-05");
   addBank(1350);
