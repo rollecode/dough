@@ -26,8 +26,13 @@
   :root.dark .ai-summary-header { gap: 0.25rem; }
   :root.dark .list-edit-field { flex: 1 1 calc(50% - 0.5rem); }
   :root.dark .list-edit-input { height: 2.5rem; }
-  :root.dark :is(.page-grid-2-sm, .page-grid-3-sm) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  :root.dark .page-grid-3-sm > :last-child { grid-column: 1 / -1; }
+  :root.dark .page-grid-2-sm { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :root.dark .subscription-card-name:has(~ .badge) { flex-basis: 100%; }
   :root.dark .invest-charts-grid { gap: 2rem; }
+}
+
+/* Beside the sidebar 3 cards are too narrow for their figures on a tablet too */
+@media (max-width: 1023px) {
+  :root.dark .page-grid-3-sm { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root.dark .page-grid-3-sm > :last-child { grid-column: 1 / -1; }
 }

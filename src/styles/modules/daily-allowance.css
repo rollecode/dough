@@ -358,7 +358,6 @@
   color: var(--foreground);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-  white-space: nowrap;
 }
 
 @media (min-width: 768px) {

@@ -58,6 +58,7 @@
 * Fix transfers saved without an amount reversing later
 * Fix YNAB mortgages and other loans counting as accounts
 * Fix iPhone app's debt-free date without a set payment
+* Fix debt-free time running out of its card
 
 ### 5.1.1: 2026-12-26
 

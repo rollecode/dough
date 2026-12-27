@@ -57,15 +57,16 @@ function capitalise(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-// Written out rather than abbreviated: "2 years 5 months", never "2y 5m".
+// Written out rather than abbreviated: "2 years 5 months", never "2y 5m". A number and its unit
+// stay on one line, so a narrow card breaks between the years and the months.
 function spellMonths(count: number, locale: string): string {
-  if (locale === "fi") return count === 1 ? `${count} kuukausi` : `${count} kuukautta`;
-  return count === 1 ? `${count} month` : `${count} months`;
+  if (locale === "fi") return count === 1 ? `${count}\u00a0kuukausi` : `${count}\u00a0kuukautta`;
+  return count === 1 ? `${count}\u00a0month` : `${count}\u00a0months`;
 }
 
 function spellYears(count: number, locale: string): string {
-  if (locale === "fi") return count === 1 ? `${count} vuosi` : `${count} vuotta`;
-  return count === 1 ? `${count} year` : `${count} years`;
+  if (locale === "fi") return count === 1 ? `${count}\u00a0vuosi` : `${count}\u00a0vuotta`;
+  return count === 1 ? `${count}\u00a0year` : `${count}\u00a0years`;
 }
 
 export function formatDuration(months: number, locale: string = "en"): string {

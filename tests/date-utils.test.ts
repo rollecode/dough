@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveDayInMonth, nextOccurrence, longDate } from "@/lib/date-utils";
+import { formatDuration, resolveDayInMonth, nextOccurrence, longDate } from "@/lib/date-utils";
 
 test("resolveDayInMonth clamps past the month end", () => {
   assert.equal(resolveDayInMonth(31, 2026, 5), 30);
@@ -19,4 +19,9 @@ test("longDate names the weekday before the date", () => {
   assert.equal(longDate("2026-12-19", "fi"), "Lauantai, 19.12.2026");
   assert.equal(longDate("2026-12-19", "en"), "Saturday, 19.12.2026");
   assert.equal(longDate("2027-01-04", "fi"), "Maanantai, 4.1.2027");
+});
+
+test("a duration breaks between the years and the months only", () => {
+  assert.equal(formatDuration(42, "fi"), "3\u00a0vuotta 6\u00a0kuukautta");
+  assert.equal(formatDuration(13, "en"), "1\u00a0year 1\u00a0month");
 });
