@@ -668,7 +668,7 @@ export const SECTIONS: Section[] = [
     title: "Debts",
     intro: "Open otherDebt accounts with the interest rate, minimum payment and due day kept beside them.",
     endpoints: [
-      { method: "GET", path: "/debts", scope: "read", summary: "Every open debt with its override fields, the payoff plans for an extra monthly payment (extra=), months_to_debt_free with it and months_to_debt_free_at_minimums without. Both are null when debt is still left after ten years; the plan then has cleared: false and its months and totalInterest reach only that far. A debt with no payment set is counted at 50 a month." },
+      { method: "GET", path: "/debts", scope: "read", summary: "Every open debt with its override fields, the payoff plans for an extra monthly payment (extra=), months_to_debt_free with it and months_to_debt_free_at_minimums without. Both are null when debt is still left after ten years; the plan then has cleared: false and its months and totalInterest reach only that far. A debt with no payment set is counted at 50 a month in the plans and in months_to_debt_free; months_to_debt_free_at_minimums is null then." },
       {
         method: "POST",
         path: "/debts/update",

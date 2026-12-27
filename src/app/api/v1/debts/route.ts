@@ -2,7 +2,7 @@ import { apiRoute } from "@/lib/api-v1";
 import { getDb } from "@/lib/db";
 import { localMonthCategories } from "@/lib/budget-math";
 import { paidToAccounts } from "@/lib/commitments";
-import { snowball, avalanche, owedOn, type Payoff } from "@/lib/debt-payoff";
+import { assumesPayment, snowball, avalanche, owedOn, type Payoff } from "@/lib/debt-payoff";
 import { accountEntries, linkedCategoryName } from "@/lib/linked-payments";
 
 interface DebtRow {
@@ -104,8 +104,8 @@ export const GET = apiRoute("read", (request) => {
     minimumPayment: d.minimum_payment,
   }));
   const bySnowball = snowball(forPayoff, extra);
-  // At the minimums alone, which is what "debt-free around" means on the debts page; none when
-  // the minimums never clear the debts.
+  // At the minimums alone, which the app shows as "at today's payments"; none when they never
+  // clear the debts, or when a debt has no payment and the plan counts on an assumed one.
   const atMinimums = snowball(forPayoff, 0);
   const byAvalanche = avalanche(forPayoff, extra);
 
@@ -116,7 +116,7 @@ export const GET = apiRoute("read", (request) => {
     monthly_payments: Math.round(monthlyPayments * 100) / 100,
     paid_this_month: Math.round(debts.reduce((s, d) => s + d.paid_this_month, 0) * 100) / 100,
     months_to_debt_free: monthsToFree(bySnowball),
-    months_to_debt_free_at_minimums: monthsToFree(atMinimums),
+    months_to_debt_free_at_minimums: assumesPayment(forPayoff) ? null : monthsToFree(atMinimums),
     extra_payment: extra,
     payoff: {
       snowball: bySnowball,

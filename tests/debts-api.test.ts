@@ -39,6 +39,18 @@ test("a debt its payments never clear has no debt-free month", async () => {
   db.prepare("DELETE FROM ynab_accounts WHERE id = ?").run(id);
 });
 
+test("no debt-free month at today's payments while a debt has none", async () => {
+  addDebt("Sofa", -1000);
+  const setPayment = db.prepare("INSERT INTO debt_overrides (ynab_account_id, minimum_payment) VALUES (?, 100)");
+  const months = async () => (await readDebts()).months_to_debt_free_at_minimums;
+  setPayment.run("Car");
+  assert.equal(await months(), null);
+  setPayment.run("Sofa");
+  assert.equal(await months(), 10);
+  db.prepare("DELETE FROM ynab_accounts WHERE id = 'Sofa'").run();
+  db.prepare("DELETE FROM debt_overrides").run();
+});
+
 test("reordering the debts keeps a payment that comes from the budget", async () => {
   const month = localDateIso().slice(0, 7);
   addDebt("Boat", -3000);
