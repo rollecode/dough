@@ -6,6 +6,7 @@ import { GET as webDebts } from "@/app/api/debts/route";
 import { GET as apiDebts } from "@/app/api/v1/debts/route";
 import { GET as apiNetWorth } from "@/app/api/v1/net-worth/route";
 import { localDateIso } from "@/lib/date-utils";
+import { createAccount } from "@/lib/accounts-write";
 import { reorderDebts } from "@/lib/debts-write";
 
 const db = getDb();
@@ -74,4 +75,14 @@ test("interest on a debt does not hide a payment known only from its category", 
     ["Bike", "Card"].map((name) => (debts.find((d) => d.name === name) as Record<string, unknown> | undefined)?.[key]);
   assert.deepEqual(paid(web.debts, "monthlyPayment"), [80, 60]);
   assert.deepEqual(paid(api.debts, "paid_this_month"), [80, 60]);
+});
+
+test("a debt opened this month does not count its category's earlier spending as paid", async () => {
+  const { id } = createAccount(1, { name: "Van", type: "otherDebt", balance: -5000 }) as { id: string };
+  db.prepare("INSERT INTO categories (name, debt_account_id) VALUES ('Pets', ?)").run(id);
+  db.prepare("INSERT INTO transactions (user_id, ynab_id, date, amount, payee, category, account_id) VALUES (1, 'pets', ?, -64, 'Shop', 'Pets', 'Bank')").run(localDateIso());
+  const web = await (await webDebts()).json();
+  const api = await readDebts();
+  assert.equal(web.debts.find((d: { id: string }) => d.id === id).monthlyPayment, 0);
+  assert.equal(api.debts.find((d: { ynab_account_id: string }) => d.ynab_account_id === id).paid_this_month, 0);
 });

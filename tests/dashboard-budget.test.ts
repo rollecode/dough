@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { getDb } from "@/lib/db";
 import { dashboardFor } from "@/lib/dashboard-for";
 import { monthCommitments } from "@/lib/commitments";
+import { createAccount } from "@/lib/accounts-write";
 
 const db = getDb();
 db.prepare("INSERT OR IGNORE INTO users (id, email, password_hash) VALUES (1, 'b@example.com', 'x')").run();
@@ -62,6 +63,18 @@ test("interest charged on the loan does not hide a payment known only from its c
   spend("interest", "2027-03-04", -5, "Loan", "Interest");
   assert.equal(monthCommitments(db, "2027-03").debts[0].left, 0);
   assert.equal(today(), 80);
+});
+
+test("spending from before a loan was opened is no payment on it", () => {
+  at("2027-03-05");
+  addAccount("Bank", "checking", 1400);
+  spend("before", "2027-03-02", -64, "Bank");
+  const loan = createAccount(1, { name: "Car", type: "otherDebt", balance: -5000 }) as { id: string };
+  db.prepare("INSERT INTO debt_overrides (ynab_account_id, minimum_payment) VALUES (?, 200)").run(loan.id);
+  db.prepare("INSERT INTO categories (name, debt_account_id) VALUES ('Food', ?)").run(loan.id);
+  assert.equal(monthCommitments(db, "2027-03").debts[0].left, 200);
+  spend("paid", "2027-03-06", 50, loan.id, "Transfer : Bank");
+  assert.equal(monthCommitments(db, "2027-03").debts[0].left, 150);
 });
 
 test("a paid-off loan reserves nothing", () => {

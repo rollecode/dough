@@ -23,12 +23,13 @@ export interface MonthCommitments {
 }
 
 // What went toward each debt in a month (YYYY-MM): on a debt account a payment is a positive amount.
-// An account with charges only is left out, so its category's activity can stand in.
+// An account with charges only is left out, so its category's activity can stand in. One opened this
+// month stays in with 0: its starting balance already covers what the category spent before it.
 export function paidToAccounts(db: ReturnType<typeof getDb>, month: string): Map<string, number> {
   const rows = db
     .prepare(
-      "SELECT account_id, SUM(amount) AS paid " +
-        "FROM transactions WHERE amount > 0 AND date >= ? AND date <= ? AND payee NOT LIKE 'Reconciliation%' GROUP BY account_id"
+      "SELECT account_id, SUM(MAX(amount, 0)) AS paid " +
+        "FROM transactions WHERE (amount > 0 OR payee LIKE 'Starting Balance%') AND date >= ? AND date <= ? AND payee NOT LIKE 'Reconciliation%' GROUP BY account_id"
     )
     .all(`${month}-01`, `${month}-31`) as { account_id: string; paid: number }[];
   return new Map(rows.map((r) => [r.account_id, r.paid]));
