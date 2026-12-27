@@ -24,7 +24,7 @@ const today = () => dashboardFor(1).daily_budget.amount;
 
 beforeEach(() => {
   mock.timers.reset();
-  for (const table of ["ynab_accounts", "income_sources", "debt_overrides", "investment_overrides", "transactions", "recurring_bills", "subscriptions", "daily_budget_history", "household_settings"]) {
+  for (const table of ["ynab_accounts", "income_sources", "debt_overrides", "investment_overrides", "transactions", "categories", "recurring_bills", "subscriptions", "daily_budget_history", "household_settings"]) {
     db.prepare(`DELETE FROM ${table}`).run();
   }
   set("budget_include_bills", "1");
@@ -47,6 +47,20 @@ test("a part payment leaves the rest of the loan payment reserved", () => {
   addDebt(-900, 280, 15);
   addAccount("Bank", "checking", 1260);
   spend("part", "2027-03-04", 140, "Loan", "Transfer : Bank");
+  assert.equal(today(), 80);
+});
+
+test("interest charged on the loan does not hide a payment known only from its category", () => {
+  at("2027-03-05");
+  addIncome(2000, 28);
+  addDebt(-900, 280, 15);
+  addAccount("Bank", "checking", 1120);
+  db.prepare("INSERT INTO categories (name) VALUES ('Loan')").run();
+  spend("pay", "2027-03-04", -280, "Bank", "Lender");
+  db.prepare("UPDATE transactions SET category = 'Loan' WHERE ynab_id = 'pay'").run();
+  assert.equal(monthCommitments(db, "2027-03").debts[0].left, 0);
+  spend("interest", "2027-03-04", -5, "Loan", "Interest");
+  assert.equal(monthCommitments(db, "2027-03").debts[0].left, 0);
   assert.equal(today(), 80);
 });
 

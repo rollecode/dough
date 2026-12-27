@@ -57,3 +57,21 @@ test("reordering the debts keeps a payment that comes from the budget", async ()
   reorderDebts(["Boat", "Car", "Overpaid"]);
   assert.deepEqual(await payments(), before);
 });
+
+test("interest on a debt does not hide a payment known only from its category", async () => {
+  const date = localDateIso();
+  addDebt("Bike", -500);
+  addDebt("Card", -400);
+  db.prepare("INSERT INTO categories (name) VALUES ('Bike')").run();
+  const add = db.prepare("INSERT INTO transactions (user_id, ynab_id, date, amount, payee, category, account_id) VALUES (1, ?, ?, ?, 'Lender', ?, ?)");
+  add.run("bike-payment", date, -80, "Bike", "Bank");
+  add.run("bike-interest", date, -5, "", "Bike");
+  add.run("card-payment", date, 60, "", "Card");
+  add.run("card-interest", date, -5, "", "Card");
+  const web = await (await webDebts()).json();
+  const api = await readDebts();
+  const paid = (debts: { name: string }[], key: string) =>
+    ["Bike", "Card"].map((name) => (debts.find((d) => d.name === name) as Record<string, unknown> | undefined)?.[key]);
+  assert.deepEqual(paid(web.debts, "monthlyPayment"), [80, 60]);
+  assert.deepEqual(paid(api.debts, "paid_this_month"), [80, 60]);
+});
