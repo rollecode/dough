@@ -46,9 +46,9 @@ export async function exportHousehold(credentials: ExportCredentials): Promise<B
 // What the household shares stays with whoever is left; what was only theirs goes with them.
 const SHARED = ["transactions", "recurring_bills", "income_sources", "debts"];
 const PERSONAL = [
-  "chat_messages", "chat_reactions", "user_linked_accounts", "api_keys", "oauth_codes", "oauth_tokens",
+  "chat_messages", "chat_reactions", "user_linked_accounts", "api_keys", "oauth_codes", "oauth_tokens", "ai_summaries",
   // Created on first use, so not every database has them.
-  "ai_summaries", "typing_status", "transactions_last_seen", "chat_last_seen",
+  "typing_status", "transactions_last_seen", "chat_last_seen",
 ];
 
 export type DeleteOutcome = PasswordRefusal | "left-household" | "erased-household";

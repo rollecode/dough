@@ -32,17 +32,6 @@ export async function GET(request: Request) {
 
     const db = getDb();
 
-    // Ensure table exists
-    db.exec(`
-      CREATE TABLE IF NOT EXISTS ai_summaries (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
-        locale TEXT NOT NULL DEFAULT 'en',
-        content TEXT NOT NULL,
-        created_at TEXT NOT NULL DEFAULT (datetime('now'))
-      )
-    `);
-
     const requestLocale = url.searchParams.get("locale") || "en";
 
     // Check for cached summary — shared across all users, excluding hidden ones
