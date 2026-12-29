@@ -1,3 +1,7 @@
+### 5.1.3: 2026-12-29
+
+* Fix bills keeping the old name of a renamed or merged category
+
 ### 5.1.2: 2026-12-27
 
 * Fix split purchases shrinking when saved again

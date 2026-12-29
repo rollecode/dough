@@ -456,7 +456,7 @@ export const SECTIONS: Section[] = [
         path: "/categories/delete",
         scope: "write",
         summary:
-          "Delete a category. One with transactions needs reassign_to, and its monthly budgets merge into that target.",
+          "Delete a category. One with transactions needs reassign_to, and its monthly budgets merge into that target. Its bills move there too.",
         body: [
           { name: "id", type: "number", required: true, description: "" },
           { name: "reassign_to", type: "number", description: "Another category id." },

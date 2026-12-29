@@ -477,10 +477,10 @@ export function buildMcpServer(api: DoughApi): McpServer {
   server.registerTool(
     "dough_delete_category",
     {
-      description: "Delete a category by id. If it has transactions, reassign_to (another category id) is required and its transactions and budgets move there. Requires a write-scoped key.",
+      description: "Delete a category by id. If it has transactions, reassign_to (another category id) is required and its transactions, bills and budgets move there. Requires a write-scoped key.",
       inputSchema: {
         id: z.number().int(),
-        reassign_to: z.number().int().optional().describe("Category id to move transactions/budgets to"),
+        reassign_to: z.number().int().optional().describe("Category id to move transactions/bills/budgets to"),
       },
     },
     (args) => reply(api.post("categories/delete", args))

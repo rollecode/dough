@@ -4,12 +4,20 @@ import { walkCategory } from "./budget-math";
 
 // Category and category-target writes, shared by the session-authed /api/categories and /api/targets
 // routes and the key-authed /api/v1/categories routes so both mutate identically. A category is
-// referenced by name in the transactions ledger, so a rename rewrites that history; a delete either
-// reassigns transactions to another category (merging monthly budgets) or removes an empty one.
+// referenced by name in the transactions ledger and in recurring bills, so a rename rewrites both; a
+// delete either reassigns transactions and bills to another category (merging monthly budgets) or
+// removes an empty one.
 
 interface CategoryRef {
   id: number;
   name: string;
+}
+
+function moveCategoryName(from: string, to: string): { transactions: number; bills: number } {
+  const db = getDb();
+  const transactions = db.prepare("UPDATE transactions SET category = ? WHERE category = ?").run(to, from).changes;
+  const bills = db.prepare("UPDATE recurring_bills SET category = ?, updated_at = datetime('now') WHERE category = ?").run(to, from).changes;
+  return { transactions, bills };
 }
 
 export interface CategoryCreate {
@@ -92,8 +100,8 @@ export function updateCategory(p: CategoryUpdate): { found: boolean } | { error:
   const apply = db.transaction(() => {
     db.prepare(`UPDATE categories SET ${updates.join(", ")} WHERE id = ?`).run(...values);
     if (renameFrom && renameTo) {
-      const res = db.prepare("UPDATE transactions SET category = ? WHERE category = ?").run(renameTo, renameFrom);
-      console.info("[categories] Renamed", renameFrom, "->", renameTo, "rewrote", res.changes, "transactions");
+      const moved = moveCategoryName(renameFrom, renameTo);
+      console.info("[categories] Renamed", renameFrom, "->", renameTo, "rewrote", moved.transactions, "transactions and", moved.bills, "bills");
     }
   });
   apply();
@@ -125,7 +133,8 @@ export function deleteCategory(p: { id: number; reassign_to?: number | string | 
 
   const txCount = (db.prepare("SELECT COUNT(*) AS c FROM transactions WHERE category = ?").get(cat.name) as { c: number }).c;
   let targetName: string | null = null;
-  if (txCount > 0) {
+  // Transactions require a target. An empty category may name one too, and only its bills move there.
+  if (txCount > 0 || p.reassign_to != null) {
     if (p.reassign_to == null) return { error: "A category with transactions needs a reassign target", code: 400 };
     if (Number(p.reassign_to) === Number(p.id)) return { error: "Cannot reassign a category to itself", code: 400 };
     const target = db.prepare("SELECT name FROM categories WHERE id = ?").get(p.reassign_to) as { name: string } | undefined;
@@ -134,16 +143,18 @@ export function deleteCategory(p: { id: number; reassign_to?: number | string | 
   }
 
   const run = db.transaction(() => {
-    if (targetName) {
+    if (targetName && txCount > 0) {
       mergeOpeningBalances({ id: p.id, name: cat.name }, { id: Number(p.reassign_to), name: targetName });
-      const res = db.prepare("UPDATE transactions SET category = ? WHERE category = ?").run(targetName, cat.name);
-      console.info("[categories] Reassigned", res.changes, "transactions from", cat.name, "to", targetName);
       const merged = db.prepare(
         `INSERT INTO monthly_category_budgets (month, category_id, budgeted)
          SELECT month, ?, budgeted FROM monthly_category_budgets WHERE category_id = ?
          ON CONFLICT(month, category_id) DO UPDATE SET budgeted = budgeted + excluded.budgeted, updated_at = datetime('now')`
       ).run(p.reassign_to, p.id);
       console.info("[categories] Merged", merged.changes, "monthly budgets into target", targetName);
+    }
+    if (targetName) {
+      const moved = moveCategoryName(cat.name, targetName);
+      console.info("[categories] Reassigned", moved.transactions, "transactions and", moved.bills, "bills from", cat.name, "to", targetName);
     }
     db.prepare("DELETE FROM category_targets WHERE category_id = ?").run(p.id);
     db.prepare("DELETE FROM category_snoozes WHERE category_id = ?").run(p.id);
