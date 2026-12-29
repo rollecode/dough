@@ -691,7 +691,8 @@ export default function BudgetPage() {
   // reassigns every transaction and merges its monthly budgets there, so the target keeps both the
   // spending and the budget and nothing is orphaned. With no transactions, any leftover available
   // money is settled first (back to Ready to Assign or into another category, or an overspend is
-  // covered) and then the empty category is removed. dest: "rta" | another category id.
+  // covered) and then the empty category is removed; its bills follow money moved to another
+  // category. dest: "rta" | another category id.
   const deleteCategory = async (c: BudgetCategory, dest: number | "rta") => {
     try {
       if (c.tx_count > 0 && typeof dest === "number") {
@@ -726,7 +727,7 @@ export default function BudgetPage() {
         await fetch("/api/categories", {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: c.id }),
+          body: JSON.stringify(avail > eps && typeof dest === "number" ? { id: c.id, reassign_to: dest } : { id: c.id }),
         });
       }
       setDeleteOpen(false);

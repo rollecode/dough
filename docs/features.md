@@ -87,7 +87,8 @@
 - Link a category to a subscription, bill, debt, savings goal or investment (mutually exclusive); the linked item supplies the category's target. A savings-goal link sets a by-date target and its saved progress reflects the category's current available balance (what is assigned minus what is spent), so assigning in Budget reflects in the goal (no balance mutation); debt and investment links are target/display-only
 - Hidden categories with spending, assignments or money left still appear (with a Hidden badge) and surface in the Overspent filter
 - An overspent category always appears in its group and the Overspent filter even when snoozed or hidden, so the overspend can be seen and covered
-- Delete a category: one with transactions folds into a chosen category (every transaction is reassigned retroactively and its monthly budgets merge there, so nothing is orphaned); one with no transactions is removed directly, after settling any leftover money to Ready to Assign or another category (an overspend is covered first)
+- Delete a category: one with transactions folds into a chosen category (every transaction and bill is reassigned retroactively and its monthly budgets merge there, so nothing is orphaned); one with no transactions is removed directly, after settling any leftover money to Ready to Assign or another category (an overspend is covered first), and its bills follow money moved to another category
+- Renaming a category renames it on its transactions and bills too
 - Add a category straight into a group with the "+" on the group header, which opens the new-category dialog pre-filled with that group
 - The new-category dialog's group field is a filterable list of existing groups and also accepts a new group name
 - Move money between categories and cover overspending, capped at the source's available balance; the move and fund pickers (quick popovers and the inspector move dropdown) have a category search box to filter long lists
